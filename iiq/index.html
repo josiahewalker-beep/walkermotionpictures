@@ -104,6 +104,7 @@ h1{font-size:clamp(40px,5.8vw,78px);line-height:1.04;font-weight:600;letter-spac
 .vc-h{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;row-gap:4px;width:100%;text-align:left;border:0;background:transparent;padding:22px 64px 22px 26px;border-radius:16px}
 .vc-t{font-size:clamp(19px,1.8vw,22px);font-weight:600;line-height:1.3}
 .vc-len{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--navy);background:var(--ypale);padding:2px 10px;border-radius:8px;align-self:start}
+.vc-h .vc-len{display:none}   /* lengths only inside the script window (Josiah 12-07) */
 .vc-who{grid-column:1/-1;font-size:15px;font-weight:500;color:var(--blue)}
 .vc-sum{grid-column:1/-1;font-size:16px;color:var(--mid);max-width:70ch}
 .vc-x{position:absolute;right:22px;top:24px;width:26px;height:26px;fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--ease)}
