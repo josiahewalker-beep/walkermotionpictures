@@ -335,6 +335,22 @@ body[data-ev] .top.solid{box-shadow:0 1px 0 var(--rule)}
 body[data-ev="chicago"] .tabs button[aria-selected="true"]{background:var(--yellow);color:var(--navy)}
 body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);color:#fff}
 @media (max-width:860px){.ev .side{background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom-color:var(--rule)}}
+/* explainer: a small card over the page that tucks into a tab hanging from the top bar */
+.xp{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,35,75,.32);transition:opacity .4s}
+.xp.going{opacity:0}
+.xp-card{position:relative;width:100%;max-width:540px;max-height:calc(100dvh - 40px);overflow-y:auto;background:#fff;border-radius:20px;padding:30px 32px 28px;box-shadow:0 30px 80px -20px rgba(20,35,75,.5);font-size:16px;line-height:1.6;color:var(--ink);outline:0;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.xp-card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--acc,var(--blue))}
+.xp-card p+p{margin-top:12px}
+.xp-card .xp-h{font-size:24px;font-weight:600;line-height:1.25;color:var(--navy);padding-right:40px}
+.xp-x{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:0;background:var(--tint);color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.xp-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.xp-x:hover{background:var(--line)}
+.xp-tab{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;z-index:21;transform:translateX(-50%);padding:5px 16px 7px;border:0;border-radius:0 0 12px 12px;background:var(--navy);color:#fff;font:600 13px/1.2 Poppins,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 6px 16px -6px rgba(20,35,75,.45);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.xp-tab:hover{padding-bottom:9px}
+.xp-tab.pop{animation:xptab .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes xptab{from{transform:translate(-50%,-100%)}to{transform:translate(-50%,0)}}
+@media (max-width:860px){body.xp-min .side{padding-top:34px}}
+@media (prefers-reduced-motion:reduce){.xp,.xp-card{transition:none}.xp-tab.pop{animation:none}}
 /* the Packs tab: a pane under the top bar holding the pack builder page */
 .ev[data-ev="packs"],body[data-ev="packs"]{--bg:#fff;--bg2:#fff;--acc:var(--navy);--acc-ink:#fff;--rule:var(--line)}
 .evp{background:#fff}
@@ -1409,6 +1425,17 @@ body[data-ev="packs"] .tabs button[aria-selected="true"]{background:var(--navy);
 </div>
 <div class="ev evp" id="ev-packs" data-ev="packs" data-title="Incident IQ · Packs" hidden><iframe class="packs-frame" src="packs.html" title="Packs: build a pack and see the discount" loading="lazy"></iframe></div>
 
+<!-- explainer (Josiah 12-08): opens over the page on load; × or a click outside tucks it into the "Explainer" tab, top centre -->
+<div class="xp" id="xp" role="dialog" aria-modal="true" aria-labelledby="xp-h" hidden>
+  <div class="xp-card" id="xp-card" tabindex="-1">
+    <button class="xp-x" type="button" id="xp-x" aria-label="Close the explainer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="xp-h" id="xp-h">Hey guys!</p>
+    <p>This page has 3 tabs (top right) that feature an analysis of the ISTE and Chicago Lunch and Learn event, as well as a menu for pricing out video.</p>
+    <p>I wanted to make it as easy as possible for you guys to have oversight into what’s been captured, delivered, and what is ripe for the picking for all things video.</p>
+    <p>I’ve spent some time working through the transcripts for every interview (same format Jamie used for the latest video briefs). There’s a lot of great content!</p>
+  </div>
+</div>
+<button class="xp-tab" type="button" id="xp-tab" aria-controls="xp" aria-expanded="false" hidden>Explainer</button>
 <dialog class="sd" id="sd" aria-labelledby="sd-t">
   <div class="sd-h"><h3 id="sd-t"></h3><span class="vc-len" id="sd-len"></span><span class="vc-who" id="sd-who"></span><span class="vc-sum" id="sd-sum"></span>
   <button class="sd-c" type="button" id="sd-c" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1555,6 +1582,31 @@ body[data-ev="packs"] .tabs button[aria-selected="true"]{background:var(--navy);
   }
   addEventListener('hashchange', fromHash);
   fromHash(); mark();
+
+  /* explainer: open on arrival (not over a link straight to one video or section); × , Esc or a click outside tucks it into its tab */
+  const xp = document.getElementById('xp'), xc = document.getElementById('xp-card'), xt = document.getElementById('xp-tab');
+  function xpOpen(focus) {
+    xt.hidden = true; xt.setAttribute('aria-expanded', 'true'); document.body.classList.remove('xp-min');
+    xp.hidden = false; xc.style.transform = ''; xp.classList.remove('going');
+    if (focus !== false) xc.focus({ preventScroll: true });
+  }
+  function xpClose() {
+    if (xp.hidden || xp.classList.contains('going')) return;
+    const r = xc.getBoundingClientRect(), tabTop = 64 + 12;
+    const dx = innerWidth / 2 - (r.left + r.width / 2), dy = tabTop - (r.top + r.height / 2);
+    if (!reduce) xc.style.transform = `translate(${dx}px,${dy}px) scale(.12)`;
+    xp.classList.add('going');
+    setTimeout(() => {
+      xp.hidden = true; xt.hidden = false; xt.setAttribute('aria-expanded', 'false'); document.body.classList.add('xp-min');
+      xt.classList.remove('pop'); void xt.offsetWidth; xt.classList.add('pop');
+    }, reduce ? 0 : 420);
+  }
+  document.getElementById('xp-x').addEventListener('click', xpClose);
+  xp.addEventListener('click', e => { if (e.target === xp) xpClose(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !xp.hidden) { e.preventDefault(); xpClose(); } }, true);
+  xt.addEventListener('click', () => xpOpen());
+  const deep = location.hash.length > 1 && !evs.some(x => '#' + x.dataset.ev === location.hash);
+  if (deep) { xt.hidden = false; document.body.classList.add('xp-min'); } else xpOpen(false);
 })();
 </script>
 </body>
