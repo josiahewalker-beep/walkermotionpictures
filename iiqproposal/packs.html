@@ -909,6 +909,7 @@ const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
 const ITEMS = [
   { id: 'story', name: 'Customer/\u200BEmployee story', desc: 'Up to 3 minutes, one customer or employee. Includes intro/outro, lower thirds and callout animations.', price: 1100, color: '#FFC233', short: 'Story' },
   { id: 'mashup', name: 'Mashup', desc: 'Up to 3 minutes, many customers. Includes intro/outro, lower thirds and callout animations.', price: 2200, color: '#F0A04B', short: 'Mashup' },
+  { id: 'sizzle', name: 'Sizzle', desc: 'A one-minute mashup: many voices cut fast to music.', price: 1500, color: '#FFFFFF', short: 'Sizzle' },
   { id: 'clip', name: 'Social clip', desc: 'Up to 60 seconds, cut from a finished story, session or mashup. Keeps its lower third and callouts.', price: 350, color: '#2F55D4', short: 'Clip' },
   { id: 'gfx', name: 'Animation package', desc: 'Includes intro/outro, lower thirds, callout and quote animations. Three phases: creative sync, design auditions, final review. Built once per campaign.', price: 3000, color: '#C8F169', short: 'Animation' },
   { id: 'launch', name: 'Launch video/\u200BTeaser/\u200BTrailer', desc: 'Up to 90 seconds, scripted and animated', price: 6000, color: '#6E8BE8', short: 'Launch' },
@@ -918,7 +919,6 @@ const ITEMS = [
   { id: 'recap', name: 'Event recap', desc: 'Up to 3 minutes, cut from your event footage', price: 2500, color: '#E58FA6', short: 'Recap' },
   { id: 'session', name: 'Session cut with slides', desc: 'One recorded talk, trimmed, with the speaker’s slides lined up and a branded open, close and lower thirds', price: 400, color: '#8FB89A', short: 'Session' },
   { id: 'sessionb', name: 'Session cut', desc: 'One recorded talk, trimmed at the start and end, with your branded open and close', price: 130, color: '#C9DCCD', short: 'Session lite' },
-  { id: 'sizzle', name: 'Sizzle', desc: 'Up to 1 minute, many voices cut fast to music. For a conference opener, sales kickoff or homepage hero', price: 1500, color: '#FFFFFF', short: 'Sizzle' },
   { id: 'web', name: 'Webpage motion loop', desc: 'Up to 8 seconds', price: 650, color: '#5EC4B6', short: 'Web' }
 ];
 const BY = Object.fromEntries(ITEMS.map(i => [i.id, i]));
