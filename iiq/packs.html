@@ -804,6 +804,20 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
   .cstage{width:72%;margin:-6px auto}.ctotal{font-size:36px!important}
   .tchip{min-width:0;padding:6px 8px}.tchip .a{font-size:13px}.tchip .b{font-size:10.5px}
 }
+.loadrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.lr-t{font-size:16px;color:var(--muted);margin-right:2px}
+.ad{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border:1.5px dashed #B9C3DD;border-radius:10px;background:#fff;color:var(--brown);font:600 14px/1.2 var(--sans);cursor:pointer;transition:background .2s,border-color .2s}
+.ad span{font-weight:500;color:var(--muted)}
+.ad b{flex:none;position:relative;width:20px;height:20px;border-radius:6px;background:#F6F8FD;box-shadow:inset 0 0 0 1.5px #B9C3DD}
+.ad b::before,.ad b::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:2px;margin:-1px 0 0 -5px;background:var(--brown);border-radius:1px}
+.ad b::after{transform:rotate(90deg)}
+.ad:hover{border-color:var(--brown)}
+.ad[aria-pressed="true"]{border-style:solid;border-color:var(--yellow);background:#FFF3D1}
+.ad[aria-pressed="true"] b{background:var(--yellow);box-shadow:none}
+.ad[aria-pressed="true"] b::before{width:5px;transform:rotate(45deg);margin:1px 0 0 -6px}
+.ad[aria-pressed="true"] b::after{width:9px;transform:rotate(-45deg);margin:-1px 0 0 -2px}
+.ad-clear{border:0;background:none;padding:4px 2px;color:var(--muted);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (min-width:1000px){#builder .loadrow{flex-wrap:nowrap;white-space:nowrap}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -847,12 +861,10 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
     <div class="head" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px">
       <div style="display:flex;flex-direction:column;gap:20px;align-items:flex-start">
         <h2 class="split" data-r-split>Build a pack.</h2>
-        <p class="lede" data-r="up" style="--d:400ms">Try it with what’s still in the footage from ISTE and Chicago.</p>
-      </div>
-      <div class="bactions" data-r="up" style="--d:300ms">
-        <button class="btn set" type="button" data-set="iste" aria-pressed="false">ISTE 2026</button>
-        <button class="btn set" type="button" data-set="chicago" aria-pressed="false">Chicago Lunch and Learn</button>
-        <button class="btn dk" id="c-reset" type="button">Reset</button>
+        <div class="loadrow" data-r="up" style="--d:400ms"><span class="lr-t">Add what’s still in the footage:</span>
+          <button class="ad" type="button" data-set="iste" aria-pressed="false"><b aria-hidden="true"></b>ISTE footage <span>· 64 videos</span></button>
+          <button class="ad" type="button" data-set="chicago" aria-pressed="false"><b aria-hidden="true"></b>Chicago footage <span>· 54 videos</span></button>
+          <button class="ad-clear" id="c-reset" type="button">Clear</button></div>
       </div>
     </div>
     <div class="bgrid" data-on="builder">
