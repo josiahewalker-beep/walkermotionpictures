@@ -335,6 +335,13 @@ body[data-ev] .top.solid{box-shadow:0 1px 0 var(--rule)}
 body[data-ev="chicago"] .tabs button[aria-selected="true"]{background:var(--yellow);color:var(--navy)}
 body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);color:#fff}
 @media (max-width:860px){.ev .side{background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom-color:var(--rule)}}
+/* the top block is the event tag and three numbers, nothing else (Josiah 12-07, audition B) */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero>.in-w{display:flex;flex-direction:column;align-items:stretch;gap:18px}
+.hero .eyebrow{align-self:flex-start}
+.hero .stats,.hero>.in-w>.stats:last-child{grid-column:auto;grid-row:auto;display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:clamp(18px,3vw,40px)}
+.hero .stat b{font-size:clamp(52px,6vw,88px)}.hero .stat span{font-size:17px}
+@media (max-width:560px){.hero .stats,.hero>.in-w>.stats:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .stat b{font-size:40px}}
 /* two people on one finished video: two halves of the tile */
 .dv .pt.duo{display:flex}.dv .pt.duo img{width:50%;height:100%;object-fit:cover}
 /* people without a picture yet: their initials in the same circle */
@@ -363,7 +370,7 @@ body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);c
 <div class="ev" id="ev-iste" data-ev="iste" data-title="Incident IQ · ISTE 2026: what’s still in the footage">
 <div class="shell">
 <aside class="side"><nav aria-label="Sections">
-  <a href="#delivered"><span>Ten videos delivered</span></a>
+  <a href="#delivered"><span>Delivered</span><b class="bl">10</b></a>
   <a href="#gap"><span>The gap</span></a>
   <a href="#new-voices"><span>New voices</span><b>7</b></a>
   <a href="#follow-ups"><span>More from the 10 customers you’ve featured</span><b>10</b></a>
@@ -375,12 +382,12 @@ body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);c
 <main>
 <!-- 1 hero -->
 <section class="band hero"><div class="in-w">
-  <p class="eyebrow" data-r>Incident IQ · ISTE 2026</p>
-  <h1 data-r style="--d:80ms">Ten videos delivered. 65 more ready to go.</h1>
+  <p class="eyebrow" data-r>ISTE 2026</p>
+  <h1 class="sr">Ten videos delivered. 65 more ready to go.</h1>
   <div class="stats">
-    <div class="stat" data-r style="--d:200ms"><b>10</b><span>delivered</span></div>
-    <div class="stat" data-r style="--d:280ms"><b>17%</b><span>used</span><small>of the best interview material is in a finished video</small></div>
-    <div class="stat w" data-r style="--d:360ms"><b>65</b><span>waiting</span></div>
+    <div class="stat" data-r style="--d:120ms"><b>10</b><span>delivered</span></div>
+    <div class="stat w" data-r style="--d:200ms"><b>65</b><span>waiting</span></div>
+    <div class="stat" data-r style="--d:280ms"><b>17%</b><span>used</span></div>
   </div>
 </div></section>
 
@@ -929,7 +936,7 @@ body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);c
 <div class="ev" id="ev-chicago" data-ev="chicago" data-title="Incident IQ · Chicago Lunch and Learn: what’s still in the footage" hidden>
 <div class="shell">
 <aside class="side"><nav aria-label="Sections">
-  <a href="#chicago-delivered"><span>Ten videos delivered</span></a>
+  <a href="#chicago-delivered"><span>Delivered</span><b class="bl">10</b></a>
   <a href="#chicago-gap"><span>The gap</span></a>
   <a href="#chicago-team"><span>7 people at Incident IQ</span><b>7</b></a>
   <a href="#chicago-follow-ups"><span>More from the 8 customers you’ve featured</span><b>8</b></a>
@@ -941,12 +948,12 @@ body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);c
 <main>
 <!-- 1 hero -->
 <section class="band hero"><div class="in-w">
-  <p class="eyebrow" data-r>Incident IQ · Chicago Lunch and Learn and iiQ Connect, 2026</p>
-  <h1 data-r style="--d:80ms">Ten videos delivered. 58 more ready to go.</h1>
+  <p class="eyebrow" data-r>Chicago Lunch and Learn</p>
+  <h1 class="sr">Ten videos delivered. 58 more ready to go.</h1>
   <div class="stats">
-    <div class="stat" data-r style="--d:200ms"><b>10</b><span>delivered</span></div>
-    <div class="stat" data-r style="--d:280ms"><b>35%</b><span>used</span><small>of the scripted interview material is in a finished video</small></div>
-    <div class="stat w" data-r style="--d:360ms"><b>58</b><span>waiting</span></div>
+    <div class="stat" data-r style="--d:120ms"><b>10</b><span>delivered</span></div>
+    <div class="stat w" data-r style="--d:200ms"><b>58</b><span>waiting</span></div>
+    <div class="stat" data-r style="--d:280ms"><b>35%</b><span>used</span></div>
   </div>
 </div></section>
 
@@ -954,6 +961,7 @@ body[data-ev="iste"] .tabs button[aria-selected="true"]{background:var(--blue);c
 <section class="band tint" id="chicago-delivered"><div class="in-w">
   <div class="head" data-r><h2>Ten videos delivered</h2></div>
   <ul class="dvs"><li class="dv" data-r style="--d:0ms"><img class="pt" src="thumbs/pt/jason-hatchko.jpg" alt="Jason Hatchko, Manager of Infrastructure and Help Desk, Oak Park and River Forest HS District 200" width="360" height="480" loading="lazy" decoding="async"><div><b>Jason Hatchko</b><span>Life before iiQ, a true partnership, AI for every user</span></div></li><li class="dv" data-r style="--d:50ms"><img class="pt" src="thumbs/pt/christian-hooper.jpg" alt="Christian Hooper, Director of Technology Services, Thornton Fractional Twp HSD 215" width="360" height="480" loading="lazy" decoding="async"><div><b>Christian Hooper</b><span>Summer ticket templates and staff satisfaction</span></div></li><li class="dv" data-r style="--d:100ms"><img class="pt" src="thumbs/pt/ashish-gandhi.jpg" alt="Ashish Gandhi, Director of Technology Services, Ridgeland SD 122" width="360" height="480" loading="lazy" decoding="async"><div><b>Ashish Gandhi</b><span>From email and phone to refresh planning</span></div></li><li class="dv" data-r style="--d:150ms"><img class="pt" src="thumbs/pt/javier-rodriguez.jpg" alt="Javier Rodriguez, Technology Aide, Mokena SD 159" width="360" height="480" loading="lazy" decoding="async"><div><b>Javier Rodriguez</b><span>Simpler requests and two clicks for teachers</span></div></li><li class="dv" data-r style="--d:200ms"><span class="pt duo"><img src="thumbs/pt/adam-hansen.jpg" alt="Adam Hansen, Technology Asset Controller, Oswego CUSD 308" width="360" height="480" loading="lazy" decoding="async"><img src="thumbs/pt/ron-dougherty.jpg" alt="Ron Dougherty, Applications Manager, Oswego CUSD 308" width="360" height="480" loading="lazy" decoding="async"></span><div><b>Adam Hansen and Ron Dougherty</b><span>Device fees in a fraction of the time, faster ticket flow</span></div></li><li class="dv" data-r style="--d:250ms"><img class="pt" src="thumbs/pt/john-connolly.jpg" alt="John Connolly, Chief Technology and Operations Officer, Consolidated HSD 230" width="360" height="480" loading="lazy" decoding="async"><div><b>John Connolly</b><span>IT and facilities in one seamless system</span></div></li><li class="dv" data-r style="--d:300ms"><img class="pt" src="thumbs/pt/jahan-rodriguez.jpg" alt="Jahan Rodriguez, Director of Information Services, CUSD 300" width="360" height="480" loading="lazy" decoding="async"><div><b>Jahan Rodriguez</b><span>The black hole, built for K-12, IT and facilities</span></div></li><li class="dv" data-r style="--d:350ms"><b>Mashup: Better Together</b><span>Four customers on IT and facilities in one platform</span></li><li class="dv" data-r style="--d:400ms"><b>Mashup: I Love Incident IQ</b><span>Eight customers finish the sentence</span></li><li class="dv" data-r style="--d:450ms"><b>iiQ Connect promo</b><span>The invitation to the user conference</span></li></ul>
+  <div data-r><a class="btn fio have" href="https://f.io/PGxBzPke" target="_blank" rel="noopener">Watch the ten videos on Frame.io</a></div>
 </div></section>
 
 <!-- 3 the gap -->
