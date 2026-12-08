@@ -808,8 +808,8 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
     </div>
     <div class="packs" data-on="packs" data-r="fade">
       <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Small pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Small pack · $15,750 <s>$17,500</s></p><p class="save">$1,750 saved</p><p class="eg">e.g. 10 stories, 2 mashups, 6 clips</p></div>
-      <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Medium pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Medium pack · $25,500 <s>$30,000</s></p><p class="save">$4,500 saved</p><p class="eg">e.g. 16 stories, 3 mashups, 1 sizzle, 2 session cuts, 10 clips</p></div>
-      <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Large pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Large pack · $40,000 <s>$50,000</s></p><p class="save">$10,000 saved</p><p class="eg">e.g. 20 stories, 5 mashups, 1 sizzle, 9 session cuts, 34 clips</p></div>
+      <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Medium pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Medium pack · $25,500 <s>$30,000</s></p><p class="save">$4,500 saved</p><p class="eg">e.g. 16 stories, 4 mashups, 1 sizzle, 6 clips</p></div>
+      <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Large pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Large pack · $40,000 <s>$50,000</s></p><p class="save">$10,000 saved</p><p class="eg">e.g. 20 stories, 6 mashups, 1 sizzle, 2 event videos, 18 clips</p></div>
     </div>
   </div>
 </section>
@@ -820,7 +820,7 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
     <div class="head" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px">
       <div style="display:flex;flex-direction:column;gap:20px;align-items:flex-start">
         <h2 class="split" data-r-split>Build a pack.</h2>
-        <p class="lede" data-r="up" style="--d:400ms">Try it with what’s still in the footage: 65 videos from ISTE and 58 from Chicago.</p>
+        <p class="lede" data-r="up" style="--d:400ms">Try it with what’s still in the footage from ISTE and Chicago.</p>
       </div>
       <div class="bactions" data-r="up" style="--d:300ms">
         <button class="btn set" type="button" data-set="iste" aria-pressed="false">ISTE 2026</button>
@@ -912,8 +912,6 @@ const ITEMS = [
   { id: 'sizzle', name: 'Sizzle', desc: 'A one-minute mashup: many voices cut fast to music.', price: 1500, color: '#FFFFFF', short: 'Sizzle' },
   { id: 'clip', name: 'Social clip', desc: 'Up to 60 seconds, cut from a finished story, session or mashup. Keeps its lower third and callouts.', price: 350, color: '#2F55D4', short: 'Clip' },
   { id: 'recap', name: 'Event video', desc: 'Up to 3 minutes, to promote an upcoming event or recap one: interview clips, event or licensed stock footage and animated titles, cut to music.', price: 3500, color: '#E58FA6', short: 'Event' },
-  { id: 'session', name: 'Session cut with slides', desc: 'One recorded talk, trimmed, with the speaker’s slides lined up and a branded open, close and lower thirds', price: 400, color: '#8FB89A', short: 'Session' },
-  { id: 'sessionb', name: 'Session cut', desc: 'One recorded talk, trimmed at the start and end, with your branded open and close', price: 130, color: '#C9DCCD', short: 'Session lite' },
   { id: 'launch', name: 'Launch video/\u200BTeaser/\u200BTrailer', desc: 'Up to 90 seconds, scripted and animated', price: 6000, color: '#6E8BE8', short: 'Launch' },
   { id: 'cutdown', name: 'Launch cutdown', desc: 'Each extra length of a launch video, such as 30 or 15 seconds', price: 900, color: '#A9BBF2', short: 'Cutdown' },
   { id: 'demo', name: 'Product demo', desc: 'Up to 3 minutes, your screen recordings rebuilt in your brand, with clean animated UI, callouts and motion', price: 3000, color: '#4A73B4', short: 'Demo' },
@@ -1097,8 +1095,8 @@ const RUN = {
     const P = [
       /* example mixes total a round $17,500 / $30,000 / $50,000 list (Josiah 11-11, from Rowan's feedback) */
       { q: { story: 10, mashup: 2, clip: 6 }, lvl: 1, pct: 10 },
-      { q: { story: 16, mashup: 3, sizzle: 1, session: 2, clip: 10 }, lvl: 2, pct: 15 },
-      { q: { story: 20, mashup: 5, sizzle: 1, session: 9, clip: 34 }, lvl: 3, pct: 20 }
+      { q: { story: 16, mashup: 4, sizzle: 1, clip: 6 }, lvl: 2, pct: 15 },
+      { q: { story: 20, mashup: 6, sizzle: 1, recap: 2, clip: 18 }, lvl: 3, pct: 20 }
     ];
     const packs = el.querySelectorAll('.pack'), g = genOf(el);
     for (let i = 0; i < P.length; i++) {
@@ -1389,7 +1387,7 @@ function loadExample() { ITEMS.forEach(it => qty[it.id] = EXAMPLE[it.id] || 0); 
 $('c-reset').addEventListener('click', () => { touched = true; ITEMS.forEach(it => qty[it.id] = 0); prevCount = 0; order = []; render(); });
 if ($('c-example')) $('c-example').addEventListener('click', () => { touched = true; loadExample(); });
 /* what is still in the footage (Josiah 12-07): one button per event; they stack, and a second click unloads */
-const SETS = { iste: { story: 17, mashup: 6, clip: 41, session: 1 }, chicago: { story: 15, mashup: 5, clip: 34, session: 4 } };
+const SETS = { iste: { story: 17, mashup: 6, clip: 41 }, chicago: { story: 15, mashup: 5, clip: 34 } };
 const setOn = { iste: false, chicago: false };
 function applySet(k, on) { setOn[k] = on; for (const id in SETS[k]) qty[id] = Math.max(0, qty[id] + (on ? 1 : -1) * SETS[k][id]); document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(setOn[b.dataset.set]))); }
 document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => { touched = true; applySet(b.dataset.set, !setOn[b.dataset.set]); render(); }));
