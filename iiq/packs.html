@@ -777,6 +777,29 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
 [hidden]{display:none!important}
 /* the footage line stays on one line where it fits (Josiah 12-08) */
 @media (min-width:1000px){#builder .lede{white-space:nowrap;max-width:none}}
+
+.mcol,.mgroup{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mcol{gap:16px}
+.mg-h{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 2px 4px}
+@media (min-width:1000px){
+  #builder > .in-w{max-width:1320px;padding-top:24px;padding-bottom:40px;gap:12px}
+  #builder h2{font-size:clamp(30px,2.6vw,38px)!important}
+  #builder .head{flex-wrap:nowrap!important;align-items:flex-end!important}
+  #builder .head > div:first-child{gap:6px!important}
+  .bgrid{flex-direction:column;flex-wrap:nowrap;gap:14px;align-items:stretch}
+  .menu{flex:none;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;gap:0 20px}
+  .mrow{padding:6px 12px 6px 14px;gap:12px;border-radius:12px}
+  .mrow .name{font-size:15.5px;line-height:1.25}.mrow .name span{font-size:13px}
+  .mrow .desc{font-size:12.5px;line-height:1.3}
+  .mcol{gap:12px}.mcol,.mgroup{gap:5px}.mg-h{margin-bottom:0}
+  .mrow .line{width:76px;font-size:15px}
+  .step button{width:30px;height:30px}.step input{width:38px}
+  .panel{order:-1;flex:none;width:100%;max-width:none;position:relative;top:0;padding:12px 22px!important;border-radius:16px;display:grid;grid-template-columns:76px minmax(150px,auto) auto minmax(200px,1fr) auto;grid-template-areas:"cube head totals bar chips";align-items:center;column-gap:24px;row-gap:0}
+  .panel .ph{grid-area:head;min-height:0}.cstage{grid-area:cube;width:76px;margin:0}.cstage .empty{display:none}
+  .totals{grid-area:totals;border-top:0;padding-top:0;min-height:0;flex-wrap:nowrap;gap:16px}
+  .ctotal{font-size:34px!important}.barwrap{grid-area:bar}.bar{margin-top:20px}.next{font-size:13px;margin-top:8px}
+  .tchips{grid-area:chips;flex-wrap:nowrap;gap:6px}.tchip{min-width:0;padding:6px 10px}.tchip .a{font-size:14px}.tchip .b{font-size:11px}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1298,7 +1321,12 @@ onScroll();
 const qty = {}; ITEMS.forEach(it => qty[it.id] = 0);
 let touched = false, prevCount = 0;
 const menu = $('c-menu');
+/* groups (Josiah 12-08): two columns on a laptop, one list on a phone */
+const GROUP_OF = { story: 'Interview content', recap: 'Events', launch: 'Product', gfx: 'Extras' };
+const mcols = [0, 1].map(() => { const c = document.createElement('div'); c.className = 'mcol'; menu.appendChild(c); return c; });
+let mgroup = null, gi = -1;
 ITEMS.forEach((it, idx) => {
+  if (GROUP_OF[it.id]) { gi++; mgroup = document.createElement('div'); mgroup.className = 'mgroup'; mgroup.innerHTML = '<p class="mg-h">' + GROUP_OF[it.id] + '</p>'; mcols[gi < 2 ? 0 : 1].appendChild(mgroup); }
   const row = document.createElement('div');
   row.className = 'mrow'; row.id = 'row-' + it.id; row.style.setProperty('--i', idx);
   row.innerHTML =
@@ -1321,7 +1349,7 @@ ITEMS.forEach((it, idx) => {
     render(true);
   });
   input.addEventListener('blur', () => { input.value = qty[it.id]; });
-  menu.appendChild(row);
+  mgroup.appendChild(row);
 });
 
 const bar = $('c-bar');
