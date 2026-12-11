@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Stage Pro site editor</title>
+<meta name="claude:search" content="An editable preview of three Stage Pro website designs: Coverage, Throw and Profile. Switch designs with the tabs, click text to change it, drag sections to reorder them, and drop notes on any section. Saved edits are kept so they can be applied to the real site.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<style>
+/* Layout: sticky editor bar on top, the chosen design in the middle, a slim section rail fixed on the right. */
+:root{--ch-bg:#17191e;--ch-2:#23262d;--ch-line:#3a3f4b;--ch-fg:#f1f1ee;--ch-dim:#a9adb8;--ch-acc:#5fe3b3;--ch-acc-ink:#0c2a20;--ch-warn:#ffcf5c;--ed-out:#12b886;--rail:150px;--bar-h:58px;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--ch-bg);color:var(--ch-fg);font:14px/1.4 var(--ui)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--ch-bg)}
+#topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--ch-bg);border-bottom:1px solid var(--ch-line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-family:var(--ui)}
+#topbar .brand{font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.seg{display:flex;background:var(--ch-2);border:1px solid var(--ch-line);border-radius:9px;padding:3px;gap:3px;min-width:0}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:7px 12px;border-radius:6px;color:var(--ch-dim);font:500 13px/1.2 var(--ui);white-space:nowrap;display:flex;flex-direction:column;gap:2px}
+.seg button small{font:400 11px/1 var(--ui);opacity:.8}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--ch-fg);color:#15171b}
+.seg button:focus-visible,.ebtn:focus-visible{outline:2px solid var(--ch-acc);outline-offset:2px}
+#status{color:var(--ch-dim);font-size:12.5px;margin-left:auto;min-width:0;text-align:right}
+#status.warn{color:var(--ch-warn)}#status.ok{color:var(--ch-acc)}
+.ebtn{all:unset;box-sizing:border-box;cursor:pointer;font:500 12.5px/1 var(--ui);padding:8px 12px;border-radius:7px;border:1px solid var(--ch-line);color:var(--ch-fg);background:var(--ch-2);white-space:nowrap}
+.ebtn.primary{background:var(--ch-acc);border-color:var(--ch-acc);color:var(--ch-acc-ink);font-weight:600}
+.ebtn[disabled]{opacity:.4;cursor:default}
+#hint{background:var(--ch-2);color:var(--ch-dim);font-size:12.5px;padding-block:7px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--ch-line)}
+#hint b{color:var(--ch-fg);font-weight:600}
+#stage{min-width:0}
+.design{width:100%;overflow-x:clip}
+/* blocks: each section sits beside its own tab, which runs the section's full height */
+.blk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--rail)}
+.blk>:first-child{grid-column:1;min-width:0}
+.tab{grid-column:2;grid-row:1;box-sizing:border-box;background:var(--ch-2);color:var(--ch-fg);border-left:1px solid var(--ch-line);border-bottom:3px solid var(--ch-bg);font:500 12.5px/1.25 var(--ui);letter-spacing:0;text-transform:none;user-select:none;-webkit-user-select:none;min-width:0}
+.tab[data-drag]{cursor:grab;touch-action:none}
+.tab[data-drag]:hover{background:#2b2f38}
+.tin{position:sticky;top:calc(var(--bar-h) + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 10px}
+.tab .grip{display:grid;place-items:center;width:30px;height:28px;border-radius:6px;background:var(--ch-bg);border:1px solid var(--ch-line);color:var(--ch-fg)}
+.tab:not([data-drag]) .grip{visibility:hidden;height:0}
+.tab .bname{font-weight:600;overflow-wrap:anywhere}
+.tab .bstat,.tab .bnotes{color:var(--ch-dim);font-weight:400;font-size:11.5px}
+.tab .bstat:empty,.tab .bnotes:empty{display:none}
+.tab .bnotes{color:var(--ch-warn)}
+.tab .trow{display:flex;gap:6px;flex-wrap:wrap}
+.tab .ebtn{padding:7px 9px;background:var(--ch-bg);cursor:pointer}
+.tab .ebtn.primary{background:var(--ch-acc)}
+.tab .ebtn[disabled]{cursor:default}
+.blk.dirty>.tab{background:#3a3112;border-left-color:var(--ch-warn)}
+.blk.dirty>.tab .bstat{color:var(--ch-warn)}
+.blk.edited>.tab{border-left-color:var(--ch-acc)}
+.blk.dragging>.tab{background:#123328;outline:2px solid var(--ch-acc);outline-offset:-2px;cursor:grabbing}
+.sorting .blk{min-height:72px}
+.sorting .blk>:first-child{max-height:72px;box-sizing:border-box;overflow:hidden;opacity:.5;pointer-events:none}
+.sorting .blk>:first-child,.sorting .blk>:first-child>div:first-child{padding-top:12px!important}
+.sorting .blk.dragging>:first-child{opacity:1}
+.sorting .tab{overflow:hidden}
+.sorting .tin{flex-direction:row;align-items:center;padding:8px 10px}
+.sorting .tin>:not(.grip):not(.bname){display:none}
+.sorting .pin,.sorting .note-card{display:none}
+body.mode-preview .blk{display:block}
+body.mode-preview .tab,body.mode-preview .pin,body.mode-preview .note-card{display:none}
+body.mode-edit .ed{cursor:text}
+body.mode-edit .ed:hover{outline:1px dashed var(--ed-out);outline-offset:3px}
+body.mode-edit .ed:focus{outline:2px solid var(--ed-out);outline-offset:3px}
+body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.mode-comment .blk>:first-child button{cursor:crosshair}
+/* notes */
+.pin{all:unset;box-sizing:border-box;position:absolute;z-index:20;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50% 50% 50% 4px;background:var(--ch-warn);color:#2a2000;font:700 12px/28px var(--ui);text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid #17191e}
+.blk .note-card{position:absolute;z-index:30;width:min(280px,calc(100vw - var(--rail) - 32px));background:var(--ch-bg);color:var(--ch-fg);border:1px solid var(--ch-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px/1.4 var(--ui);letter-spacing:0;text-transform:none;cursor:default}
+.blk .note-card textarea{box-sizing:border-box;width:100%;min-height:84px;resize:vertical;background:var(--ch-2);color:var(--ch-fg);border:1px solid var(--ch-line);border-radius:7px;padding:8px;font:13px/1.4 var(--ui)}
+.blk .note-card .row{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.blk .note-card .meta{color:var(--ch-dim);font-size:11.5px}
+/* send panel */
+#send{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+#send .box{width:min(720px,100%);max-height:100%;box-sizing:border-box;background:var(--ch-bg);border:1px solid var(--ch-line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;font-family:var(--ui)}
+#send h2{margin:0;font:600 17px/1.2 var(--ui)}
+#send p{margin:0;color:var(--ch-dim);font-size:13px;line-height:1.5}
+#send textarea{box-sizing:border-box;width:100%;height:46vh;background:var(--ch-2);color:var(--ch-fg);border:1px solid var(--ch-line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+#send .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:760px){
+ :root{--rail:44px}
+ .tin{align-items:center;padding:8px 4px;gap:8px}
+ .tab .bname{writing-mode:vertical-rl;font-size:11.5px;max-height:160px;overflow:hidden}
+ .tab .bstat,.tab .bnotes,.tab .reset,.tab .mv{display:none}
+ .tab .ebtn{padding:6px 4px;font-size:10.5px}
+ .sorting .tin{flex-direction:column}
+ .sorting .tab .bname{display:none}
+ #status{margin-left:0;text-align:left;flex-basis:100%}
+ .seg button small{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* the three designs, scoped */
+.d-coverage a{color:#1F4FFF}.d-coverage a:hover{color:#0B2FC2}
+@keyframes wave{0%{opacity:.15}50%{opacity:.9}100%{opacity:.15}}
+.w1{animation:wave 4s ease-in-out infinite}.w2{animation:wave 4s ease-in-out .5s infinite}.w3{animation:wave 4s ease-in-out 1s infinite}.w4{animation:wave 4s ease-in-out 1.5s infinite}.w5{animation:wave 4s ease-in-out 2s infinite}
+.d-coverage input,.d-coverage select,.d-coverage textarea{font:400 17px Geist,sans-serif;color:#111418;background:#F5F6F3;border:1px solid #C9CDD1;border-radius:10px;padding:14px;box-sizing:border-box;width:100%}
+.d-throw a{color:#D9DBDD}.d-throw a:hover{color:#C9A15A}
+@keyframes draw{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
+.throw{stroke-dasharray:1400;animation:draw 3.2s cubic-bezier(.3,.6,.2,1) .4s both}
+.throw2{stroke-dasharray:1400;animation:draw 3.2s cubic-bezier(.3,.6,.2,1) .9s both}
+.d-throw input,.d-throw select,.d-throw textarea{font:400 17px 'Hanken Grotesk',sans-serif;color:#E8E9EA;background:#15171A;border:1px solid #2C3036;border-radius:0;padding:14px;box-sizing:border-box;width:100%}
+.d-profile a{color:#121212}.d-profile a:hover{color:#C23A0E}
+.d-profile input,.d-profile select,.d-profile textarea{font:400 17px Archivo,sans-serif;color:#121212;background:#FBFBF9;border:0;border-bottom:2px solid #121212;border-radius:0;padding:12px 2px;box-sizing:border-box;width:100%}
+</style>
+<div id="topbar">
+<span class="brand">Stage Pro</span>
+<div class="seg" id="tabs" role="tablist" aria-label="Design"></div>
+<div class="seg" id="modes" aria-label="Mode"><button type="button" data-m="edit">Edit</button><button type="button" data-m="comment" style="flex-direction:row;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.2 2.7a.5.5 0 0 1-.8-.4V11.2A1.5 1.5 0 0 1 2 9.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Comment</button><button type="button" data-m="preview">Preview</button></div>
+<span id="status" role="status"></span>
+<button type="button" class="ebtn primary" id="save-btn">Save</button>
+</div>
+<div id="hint"></div>
+<main id="stage">
+<div class="design d-coverage" id="design-coverage" data-design="coverage" hidden style="width: 100%; background: #F5F6F3; color: #111418; font-family: Geist, sans-serif;">
+<div class="blk" data-key="header" data-name="Header and menu">
+<header style="max-width: 1240px; margin: 0 auto; padding: 24px 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between;">
+<a href="#coverage-top" style="display: flex; align-items: center; gap: 10px; color: #111418; text-decoration: none; font-weight: 700; font-size: 22px; letter-spacing: -.5px;"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #1F4FFF;"></span>Stage Pro</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 16px;">
+<a href="#coverage-who" style="color: #4C5560; text-decoration: none;">Who it’s for</a>
+<a href="#coverage-services" style="color: #4C5560; text-decoration: none;">Services</a>
+<a href="#coverage-rig" style="color: #4C5560; text-decoration: none;">Rig</a>
+<a href="#coverage-crew" style="color: #4C5560; text-decoration: none;">James</a>
+</nav>
+<a href="#coverage-book" style="background: #111418; color: #F5F6F3; padding: 12px 20px; border-radius: 999px; font-weight: 500; font-size: 15px; text-decoration: none;">Get a quote</a>
+</header>
+</div>
+<div class="blk" data-key="hero" data-name="Hero" data-drag>
+<section id="coverage-top" style="max-width: 1240px; margin: 0 auto; padding: 56px 32px 80px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center;">
+<div style="flex: 1 1 460px; display: flex; flex-direction: column; gap: 28px;">
+<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 14px; letter-spacing: 1px; color: #1F4FFF;">CONCERT SOUND · GRANTS PASS, OREGON · 500 TO 10,000</p>
+<h1 style="margin: 0; font-weight: 600; font-size: clamp(56px, 7.4vw, 104px); line-height: .98; letter-spacing: -3.5px;">Every seat hears the show.</h1>
+<p style="margin: 0; max-width: 520px; font-size: 20px; line-height: 1.55; color: #4C5560;">James Walker has mixed live sound for forty years. He tunes the system to your room before doors and mixes the show himself.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px;">
+<a href="#coverage-book" style="background: #1F4FFF; color: #FCFCFA; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">Get a quote</a>
+<a href="tel:7072990167" style="border: 1px solid #C9CDD1; color: #111418; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">(707) 299-0167</a>
+</div>
+</div>
+<figure style="flex: 1 1 460px; margin: 0; background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px;">
+<svg viewBox="0 0 520 400" role="img" aria-label="Plan view of a venue with sound coverage spreading evenly from the stage to the back of the room" style="width: 100%; height: auto;">
+<rect x="160" y="16" width="200" height="40" rx="6" fill="#111418"/>
+<circle cx="150" cy="36" r="7" fill="#1F4FFF"/><circle cx="370" cy="36" r="7" fill="#1F4FFF"/>
+<g fill="none" stroke="#1F4FFF" stroke-width="1.5">
+<path class="w1" d="M70 90 Q260 150 450 90"/>
+<path class="w2" d="M40 150 Q260 225 480 150"/>
+<path class="w3" d="M25 215 Q260 300 495 215"/>
+<path class="w4" d="M15 280 Q260 370 505 280"/>
+<path class="w5" d="M10 340 Q260 430 510 340" stroke-dasharray="4 6"/>
+</g>
+<g fill="#111418" opacity=".22">
+<circle cx="120" cy="120" r="3"/><circle cx="200" cy="130" r="3"/><circle cx="320" cy="130" r="3"/><circle cx="400" cy="120" r="3"/>
+<circle cx="90" cy="190" r="3"/><circle cx="180" cy="205" r="3"/><circle cx="260" cy="210" r="3"/><circle cx="340" cy="205" r="3"/><circle cx="430" cy="190" r="3"/>
+<circle cx="70" cy="260" r="3"/><circle cx="160" cy="275" r="3"/><circle cx="260" cy="282" r="3"/><circle cx="360" cy="275" r="3"/><circle cx="450" cy="260" r="3"/>
+<circle cx="110" cy="335" r="3"/><circle cx="210" cy="350" r="3"/><circle cx="310" cy="350" r="3"/><circle cx="410" cy="335" r="3"/>
+</g>
+</svg>
+<figcaption style="display: flex; justify-content: space-between; gap: 16px; font-family: 'Geist Mono', monospace; font-size: 13px; color: #4C5560;"><span>COVERAGE MAP · ILLUSTRATION</span><span>STAGE TO BACK ROW</span></figcaption>
+</figure>
+</section>
+</div>
+<div class="blk" data-key="stats" data-name="Stats" data-drag>
+<section aria-label="At a glance" style="border-top: 1px solid #DDE0E3; border-bottom: 1px solid #DDE0E3; background: #FCFCFA;">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px;">
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">40 yrs</span><span style="font-size: 15px; color: #4C5560;">James Walker on the desk</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">500–10k</span><span style="font-size: 15px; color: #4C5560;">Crowd sizes the rig scales to</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">64</span><span style="font-size: 15px; color: #4C5560;">Channels recorded live</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">Smaart</span><span style="font-size: 15px; color: #4C5560;">Used to tune every room</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
+<section id="coverage-who" aria-label="Clients" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 32px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; line-height: 1.05;">Who Stage Pro works for</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Fairs and civic events</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Touring acts and agents</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Production houses</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="paperwork" data-name="Paperwork" data-drag>
+<section aria-label="Paperwork" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px;">
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 20px; padding: 40px; display: flex; flex-wrap: wrap; gap: 32px 48px;">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.05;">What comes with the quote</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #4C5560;">James sends these with every quote.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #111418;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
+</div>
+<ul style="flex: 2 1 460px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px;">
+<li style="border-top: 2px solid #111418; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 600; font-size: 17px;">Certificate of insurance</b><span style="font-size: 15px; color: #4C5560;">[CARRIER AND LIMITS], naming your venue</span></li>
+<li style="border-top: 2px solid #111418; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 600; font-size: 17px;">W-9 and references</b><span style="font-size: 15px; color: #4C5560;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
+<li style="border-top: 2px solid #111418; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 600; font-size: 17px;">Rig list</b><span style="font-size: 15px; color: #4C5560;">[PDF: MODELS AND QUANTITIES]</span></li>
+<li style="border-top: 2px solid #111418; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 600; font-size: 17px;">Stage plot and power spec</b><span style="font-size: 15px; color: #4C5560;">[PDF]</span></li>
+</ul>
+</div>
+</section>
+</div>
+<div class="blk" data-key="services" data-name="Services" data-drag>
+<section id="coverage-services" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 88px; display: flex; flex-direction: column; gap: 32px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; max-width: 720px; line-height: 1.05;">What you can hire</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1px; background: #DDE0E3; border: 1px solid #DDE0E3; border-radius: 20px; overflow: hidden;">
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">01</span><b style="font-weight: 600; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">02</span><b style="font-weight: 600; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">03</span><b style="font-weight: 600; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James plans the coverage for your site and then measures it in Smaart.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">04</span><b style="font-weight: 600; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">05</span><b style="font-weight: 600; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">06</span><b style="font-weight: 600; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">The recording rig can be set up in a band room, church or garage.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">07</span><b style="font-weight: 600; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">08</span><b style="font-weight: 600; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Amps and drum kits are available when the rider asks for them.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">09</span><b style="font-weight: 600; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="crowd" data-name="Crowd sizes" data-drag>
+<section aria-label="Crowd sizes" style="background: #111418; color: #F5F6F3; padding: 88px 32px;">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; line-height: 1.05;">Crowd sizes</h2>
+<div style="position: relative; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #3A4048, #1F4FFF);"></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">500</span><span style="font-size: 15px; color: #AEB5BD;">Midsize venues, corporate events</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">2,500</span><span style="font-size: 15px; color: #AEB5BD;">Touring artists, county fairs</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">5,000</span><span style="font-size: 15px; color: #AEB5BD;">Festival stages, promoters</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px; color: #8EA8FF;">10,000</span><span style="font-size: 15px; color: #AEB5BD;">Headline nights</span></div>
+</div>
+<p style="margin: 0; font-size: 16px; color: #AEB5BD;">Stage Pro also takes jobs under 500, such as backyards and conference rooms.</p>
+</div>
+</section>
+</div>
+<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
+<section aria-label="How a show runs" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px;">
+<h2 style="grid-column: 1 / -1; margin: 0 0 8px; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.05;">How a show runs</h2>
+<div style="border-top: 2px solid #111418; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">01 / PLAN</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
+<div style="border-top: 2px solid #111418; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">02 / READY</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
+<div style="border-top: 2px solid #1F4FFF; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">03 / GO</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">If you want the show recorded to multitrack, ask ahead.</span></div>
+</section>
+</div>
+<div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
+<section id="coverage-rig" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-wrap: wrap; gap: 48px;">
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 20px;">
+<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #4C5560;">THE RIG</p>
+<p style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.15;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4C5560;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
+</div>
+<div style="flex: 2 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">RATIONAL ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">HELA</span><b style="font-weight: 600; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">L-ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">[WHICH L-ACOUSTICS MODULES]</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="artists" data-name="Artists" data-drag>
+<section aria-label="Artists" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 20px;">
+<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #4C5560;">ARTISTS JAMES HAS MIXED</p>
+<p style="margin: 0; font-weight: 500; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.4; letter-spacing: -.5px; color: #8A929B;"><span style="color: #111418;">Jefferson Starship, Robin Trower, The Monkees,</span> Pablo Cruise, Geoff Tate, Richie Ramone, Filter, Alien Ant Farm, The Ataris, Vixen, Canaan Smith, Tyler Rich, Jeremy McComb, Cory Asbury.</p>
+</section>
+</div>
+<div class="blk" data-key="james" data-name="James" data-drag>
+<section id="coverage-crew" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 28px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px;">Who you’ll work with</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
+<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #E6E9EC; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #4C5560;">James at FOH</div><b style="font-weight: 600; font-size: 19px;">James Walker</b><span style="font-size: 15px; color: #4C5560;">Lead engineer and owner</span></div>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px;">
+<p style="margin: 0; font-weight: 500; font-size: 30px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #4C5560;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="quote" data-name="Quote form" data-drag>
+<section id="coverage-book" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 88px;">
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 28px; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px;">
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 18px;">
+<h2 style="margin: 0; font-weight: 600; font-size: 56px; letter-spacing: -2px; line-height: 1;">Get a quote</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #4C5560;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5.</p>
+<a href="tel:7072990167" style="font-weight: 600; font-size: 28px; letter-spacing: -.5px; text-decoration: none;">(707) 299-0167</a>
+</div>
+<form style="flex: 1 1 480px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Name<input type="text" name="name"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Email<input type="email" name="email"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Phone<input type="tel" name="phone"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Organization<input type="text" name="org"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Venue and city<input type="text" name="venue"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">What you need<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Event date<input type="date" name="date"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Expected crowd<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Rider or notes<textarea name="notes" rows="3"></textarea></label>
+<button type="button" style="grid-column: 1 / -1; background: #1F4FFF; color: #FCFCFA; border: none; border-radius: 999px; padding: 18px; font: 500 17px Geist, sans-serif; cursor: pointer;">Request a quote</button>
+</form>
+</div>
+</section>
+</div>
+<div class="blk" data-key="footer" data-name="Footer">
+<footer style="border-top: 1px solid #DDE0E3;">
+<div style="max-width: 1240px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 13px; color: #4C5560;">
+<span>© 2026 Stage Production Pro</span><span>Grants Pass, Oregon · [STREET ADDRESS] · [EMAIL]</span>
+</div>
+</footer>
+</div>
+</div>
+<div class="design d-throw" id="design-throw" data-design="throw" hidden style="width: 100%; background: #0E0F11; color: #E8E9EA; font-family: 'Hanken Grotesk', sans-serif;">
+<div class="blk" data-key="header" data-name="Header and menu">
+<header style="max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: center; justify-content: space-between;">
+<a href="#throw-top" style="color: #E8E9EA; text-decoration: none; font-weight: 500; font-size: 15px; letter-spacing: 6px;">STAGE PRO</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 32px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px;">
+<a href="#throw-rig" style="text-decoration: none;">RIG</a>
+<a href="#throw-shows" style="text-decoration: none;">ARTISTS</a>
+<a href="#throw-services" style="text-decoration: none;">SERVICES</a>
+<a href="#throw-crew" style="text-decoration: none;">ENGINEER</a>
+</nav>
+<a href="#throw-book" style="border: 1px solid #C9A15A; color: #C9A15A; padding: 12px 22px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; text-decoration: none;">GET A QUOTE</a>
+</header>
+</div>
+<div class="blk" data-key="hero" data-name="Hero" data-drag>
+<section id="throw-top" style="max-width: 1280px; margin: 0 auto; padding: 48px 32px 32px; display: flex; flex-direction: column; gap: 28px;">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 4px; color: #C9A15A;">CONCERT SOUND · GRANTS PASS, OREGON</p>
+<h1 style="margin: 0; font-weight: 300; font-size: clamp(56px, 9vw, 136px); line-height: .98; letter-spacing: -3px;">Sound for <span style="color: #C9A15A;">500</span><br>to <span style="color: #C9A15A;">10,000.</span></h1>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: end; justify-content: space-between;">
+<p style="margin: 0; max-width: 560px; font-size: 20px; line-height: 1.55; color: #A9AFB5;">James Walker tunes every system to the room and mixes the show himself. He’s based in Grants Pass and has been doing this for forty years.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center;">
+<a href="#throw-book" style="background: #C9A15A; color: #0E0F11; padding: 18px 30px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 3px; text-decoration: none; font-weight: 500;">GET A QUOTE</a>
+<a href="tel:7072990167" style="color: #E8E9EA; font-weight: 300; font-size: 26px; text-decoration: none;">(707) 299-0167</a>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="diagram" data-name="Throw diagram" data-drag>
+<section aria-label="Throw to the back row" style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 80px;">
+<figure style="margin: 0; border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036; padding: 32px 0 20px; display: flex; flex-direction: column; gap: 16px;">
+<svg viewBox="0 0 1200 400" role="img" aria-label="Section view of a venue: a flown line array at the stage, with throw lines reaching the floor and the back row about 200 feet away" style="width: 100%; height: auto;">
+<g fill="none" stroke="#3A3F46" stroke-width="1.5">
+<path d="M40 340 H210 V300 H40"/>
+<path d="M210 340 H620 L1160 200 V180"/>
+<path d="M150 20 V58"/>
+</g>
+<g fill="#1C1F23" stroke="#8B9299" stroke-width="1.2">
+<rect x="124" y="58" width="52" height="14"/>
+<rect x="124" y="73" width="52" height="14"/>
+<rect x="125" y="88" width="52" height="14" transform="rotate(2 151 95)"/>
+<rect x="126" y="103" width="52" height="14" transform="rotate(4 152 110)"/>
+<rect x="128" y="118" width="52" height="14" transform="rotate(7 154 125)"/>
+<rect x="131" y="132" width="52" height="14" transform="rotate(11 157 139)"/>
+<rect x="135" y="146" width="52" height="14" transform="rotate(16 161 153)"/>
+<rect x="140" y="159" width="52" height="14" transform="rotate(22 166 166)"/>
+</g>
+<g stroke="#C9A15A" fill="none" stroke-width="1.6">
+<path class="throw" d="M178 68 L1150 196"/>
+<path class="throw2" d="M182 116 L700 318"/>
+<path class="throw2" d="M190 166 L360 338"/>
+</g>
+<g fill="#D9DBDD" opacity=".35">
+<circle cx="300" cy="334" r="3"/><circle cx="380" cy="334" r="3"/><circle cx="460" cy="334" r="3"/><circle cx="540" cy="334" r="3"/>
+<circle cx="660" cy="324" r="3"/><circle cx="760" cy="298" r="3"/><circle cx="860" cy="272" r="3"/><circle cx="960" cy="246" r="3"/><circle cx="1060" cy="220" r="3"/><circle cx="1140" cy="199" r="3"/>
+</g>
+<g stroke="#5A6068" stroke-width="1">
+<path d="M150 380 H1150"/><path d="M150 372 V388"/><path d="M400 374 V386"/><path d="M650 372 V388"/><path d="M900 374 V386"/><path d="M1150 372 V388"/>
+</g>
+</svg>
+<figcaption style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;"><span>SECTION VIEW · FLOWN LINE ARRAY</span><span>STAGE → BACK ROW · DESIGNED AND TUNED ON SITE</span></figcaption>
+</figure>
+</section>
+</div>
+<div class="blk" data-key="stats" data-name="Stats" data-drag>
+<section aria-label="At a glance" style="max-width: 1280px; margin: 0 auto; padding: 0 32px 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px;">
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">40</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">YEARS ON THE DESK</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">64</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">CHANNELS RECORDED LIVE</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">500–10k</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">CROWD SIZES THE RIG SCALES TO</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">Smaart</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">USED TO TUNE EVERY ROOM</span></div>
+</section>
+</div>
+<div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
+<section id="throw-rig" style="border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px;">
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 20px;">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">THE RIG</p>
+<p style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.15;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: #8B9299;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
+</div>
+<div style="flex: 2 1 560px; display: flex; flex-direction: column;">
+<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">RATIONAL ACOUSTICS</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Safe listening consulting</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">HELA</span></div>
+<div style="border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">System engineer certified <span style="color: #8B9299; font-weight: 400;">[which modules]</span></b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">L-ACOUSTICS</span></div>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="artists" data-name="Artists" data-drag>
+<section id="throw-shows" style="background: #15171A; padding: 96px 32px;">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px;">
+<div style="display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; justify-content: space-between;">
+<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1;">Artists</h2>
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">ARTISTS JAMES HAS MIXED</p>
+</div>
+<div data-picture-slot style="width: 100%; aspect-ratio: 21 / 9; background: #1C1F23; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #8B9299;">Stage Pro’s flown PA at a real show</div>
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[ARTIST] · [VENUE] · [CAPACITY] · [SYSTEM, CABINETS PER SIDE] · FOH JAMES WALKER</p>
+<div style="display: flex; flex-direction: column;">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Jefferson Starship</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Robin Trower</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">The Monkees</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Filter</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #A9AFB5;">Also Pablo Cruise, Geoff Tate, Richie Ramone, Alien Ant Farm, The Ataris, Vixen, Canaan Smith, Tyler Rich, Jeremy McComb and Cory Asbury.</p>
+</div>
+</section>
+</div>
+<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
+<section aria-label="How a show runs" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px;">
+<h2 style="grid-column: 1 / -1; margin: 0 0 8px; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.05;">Show day</h2>
+<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">01 · PLAN</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">02 · READY</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">03 · GO</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">If you want the show recorded to multitrack, ask ahead.</span></div>
+</section>
+</div>
+<div class="blk" data-key="services" data-name="Services" data-drag>
+<section id="throw-services" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: flex; flex-direction: column; gap: 40px;">
+<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1.05; max-width: 760px;">Services and rental</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 48px;">
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">01</span><b style="font-weight: 500; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">02</span><b style="font-weight: 500; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">03</span><b style="font-weight: 500; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James plans the coverage for your site and then measures it in Smaart.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">04</span><b style="font-weight: 500; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">05</span><b style="font-weight: 500; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">06</span><b style="font-weight: 500; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">The recording rig can be set up in a band room, church or garage.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">07</span><b style="font-weight: 500; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">08</span><b style="font-weight: 500; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Amps and drum kits are available when the rider asks for them.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">09</span><b style="font-weight: 500; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="james" data-name="James" data-drag>
+<section id="throw-crew" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: flex; flex-direction: column; gap: 28px;">
+<h2 style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px;">The engineer</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
+<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 12px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #1C1F23; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #8B9299;">James at FOH</div><b style="font-weight: 500; font-size: 19px;">James Walker</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">LEAD ENGINEER · OWNER</span></div>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px;">
+<p style="margin: 0; font-weight: 300; font-size: 34px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #A9AFB5;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
+<section aria-label="Clients" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 40px;">
+<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1.05;">Buyers</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px;">
+<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Fairs and civic events</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
+<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Casinos, venues and concert series</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Touring acts and agents</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
+<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Production houses</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="paperwork" data-name="Paperwork" data-drag>
+<section aria-label="Paperwork" style="background: #15171A;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-wrap: wrap; gap: 40px 56px;">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.05;">Documents</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #A9AFB5;">James sends these with every quote.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #E8E9EA;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
+</div>
+<ul style="flex: 2 1 480px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 40px;">
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Certificate of insurance</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">W-9 and references</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Rig list</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[PDF: MODELS AND QUANTITIES]</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Stage plot and power spec</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[PDF]</span></li>
+</ul>
+</div>
+</section>
+</div>
+<div class="blk" data-key="quote" data-name="Quote form" data-drag>
+<section id="throw-book" style="border-top: 1px solid #2C3036;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px;">
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 20px;">
+<h2 style="margin: 0; font-weight: 300; font-size: clamp(48px, 6vw, 80px); letter-spacing: -2px; line-height: 1;">Request a quote</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #A9AFB5;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5. You can also call him.</p>
+<a href="tel:7072990167" style="color: #C9A15A; font-weight: 300; font-size: 36px; letter-spacing: -.5px; text-decoration: none;">(707) 299-0167</a>
+</div>
+<form style="flex: 1 1 480px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;">
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">NAME<input type="text" name="name"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EMAIL<input type="email" name="email"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">PHONE<input type="tel" name="phone"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">ORGANIZATION<input type="text" name="org"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">VENUE AND CITY<input type="text" name="venue"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EVENT DATE<input type="date" name="date"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
+<button type="button" style="grid-column: 1 / -1; background: #C9A15A; color: #0E0F11; border: none; padding: 18px; font: 500 13px 'IBM Plex Mono', monospace; letter-spacing: 3px; cursor: pointer;">REQUEST A QUOTE</button>
+</form>
+</div>
+</section>
+</div>
+<div class="blk" data-key="footer" data-name="Footer">
+<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">
+<span>© 2026 STAGE PRODUCTION PRO</span><span>GRANTS PASS, OREGON · [STREET ADDRESS] · [EMAIL]</span>
+</footer>
+</div>
+</div>
+<div class="design d-profile" id="design-profile" data-design="profile" hidden style="width: 100%; background: #F4F4F1; color: #121212; font-family: Archivo, sans-serif;">
+<div class="blk" data-key="header" data-name="Header and menu">
+<header style="border-bottom: 2px solid #121212;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; justify-content: space-between;">
+<a href="#profile-top" style="text-decoration: none; font-weight: 800; font-stretch: 125%; font-size: 22px; letter-spacing: -.5px;">STAGE PRO</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px;">
+<a href="#profile-crew" style="text-decoration: none;">JAMES</a>
+<a href="#profile-credits" style="text-decoration: none;">CREDITS</a>
+<a href="#profile-book" style="text-decoration: none;">CONTACT</a>
+<a href="#profile-services" style="text-decoration: none;">SERVICES</a>
+</nav>
+<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 12px 20px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; text-decoration: none;">GET A QUOTE</a>
+</div>
+</header>
+</div>
+<div class="blk" data-key="hero" data-name="Hero" data-drag>
+<section id="profile-top" style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 72px; display: flex; flex-direction: column; gap: 32px;">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;"><span>GRANTS PASS, OREGON</span><span>LIVE SOUND · RECORDING · SYSTEM TUNING</span></div>
+<h1 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(48px, 8.4vw, 128px); line-height: .9; letter-spacing: -2px; text-transform: uppercase;">Concert sound for <span style="color: #FF4F1A;">500</span> to <span style="color: #FF4F1A;">10,000</span>.</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: stretch;">
+<figure style="flex: 3 1 560px; margin: 0; display: flex; flex-direction: column; gap: 12px;">
+<div data-picture-slot style="width: 100%; aspect-ratio: 16 / 9; background: #DEDED8; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #5E5E5A;">James at FOH, mid-show</div>
+<figcaption style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; line-height: 1.6; color: #5E5E5A;">FOH: JAMES WALKER · PA: [SYSTEM] · TUNED IN SMAART · [VENUE, CAPACITY]</figcaption>
+</figure>
+<div style="flex: 2 1 320px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; border-top: 2px solid #121212; padding-top: 20px;">
+<p style="margin: 0; font-size: 22px; line-height: 1.45; font-weight: 400;">James Walker plans the system, tunes it to your site and mixes the show himself. He’s based in Grants Pass and works across southern Oregon and along I-5.</p>
+<div style="display: flex; flex-direction: column; gap: 0;">
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>Lead engineer</span><b>James Walker</b></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>On the desk</span><b>40 years</b></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>Systems</span><b>L-Acoustics · Meyer · EAW</b></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; border-bottom: 1px solid #C9C7C2; font-size: 15px;"><span>Tuning</span><b>Smaart Operator, Level 1</b></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center;">
+<a href="#profile-book" style="background: #FF4F1A; color: #121212; padding: 18px 28px; font-weight: 700; font-stretch: 125%; font-size: 18px; text-decoration: none;">GET A QUOTE →</a>
+<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: 22px; text-decoration: none;">(707) 299-0167</a>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="james" data-name="James" data-drag>
+<section id="profile-crew" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 28px;">
+<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; text-transform: uppercase; letter-spacing: -1px;">James Walker</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
+<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #DEDED8; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #5E5E5A;">James at FOH</div><b style="font-weight: 700; font-size: 19px;">James Walker</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">LEAD ENGINEER · OWNER</span></div>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px;">
+<p style="margin: 0; font-weight: 500; font-size: 30px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3E3E3A;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
+</div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="artists" data-name="Credits" data-drag>
+<section id="profile-credits" style="background: #121212; color: #F4F4F1; padding: 88px 32px;">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline;"><h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; text-transform: uppercase; letter-spacing: -1px;">Credits</h2><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #A3A39C;">ARTISTS JAMES HAS MIXED</span></div>
+<div style="display: flex; flex-direction: column;">
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">01</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Jefferson Starship</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">02</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Robin Trower</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">03</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">The Monkees</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36; border-bottom: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">04</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Filter</span></div>
+</div>
+<p style="margin: 0; font-weight: 400; font-stretch: 100%; font-size: 20px; line-height: 1.6; color: #C9C9C2;">Pablo Cruise · Geoff Tate · Richie Ramone · Alien Ant Farm · The Ataris · Vixen · Canaan Smith · Tyler Rich · Jeremy McComb · Cory Asbury</p>
+</div>
+</section>
+</div>
+<div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
+<section id="profile-rig" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-wrap: wrap; gap: 48px;">
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 18px;">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;">CERTIFICATIONS AND RIG</p>
+<p style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; line-height: 1.05; text-transform: uppercase; letter-spacing: -1px;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: #5E5E5A;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
+</div>
+<div style="flex: 2 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px;">
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">RATIONAL ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">HELA</span><b style="font-weight: 700; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">L-ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">[Which modules]</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="quote" data-name="Quote form" data-drag>
+<section id="profile-book" style="background: #FF4F1A; color: #121212; padding: 88px 32px;">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 56px;">
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px;">
+<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(48px, 6.4vw, 88px); line-height: .92; text-transform: uppercase; letter-spacing: -2px;">Contact James</h2>
+<p style="margin: 0; font-size: 19px; line-height: 1.55;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5. You can also call him.</p>
+<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: 32px; text-decoration: none;">(707) 299-0167</a>
+</div>
+<form style="flex: 1 1 480px; background: #F4F4F1; padding: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">NAME<input type="text" name="name"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EMAIL<input type="email" name="email"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">PHONE<input type="tel" name="phone"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">ORGANIZATION<input type="text" name="org"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">VENUE AND CITY<input type="text" name="venue"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EVENT DATE<input type="date" name="date"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
+<button type="button" style="grid-column: 1 / -1; background: #121212; color: #F4F4F1; border: none; padding: 18px; font: 700 17px Archivo, sans-serif; font-stretch: 125%; cursor: pointer;">REQUEST A QUOTE →</button>
+</form>
+</div>
+</section>
+</div>
+<div class="blk" data-key="services" data-name="Services" data-drag>
+<section id="profile-services" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-wrap: wrap; gap: 48px;">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px;">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;">SERVICES</p>
+<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(28px, 3.4vw, 44px); line-height: 1; text-transform: uppercase; letter-spacing: -1px;">Services</h2>
+</div>
+<ol style="flex: 2 1 560px; margin: 0; padding: 0; list-style: none; border-top: 2px solid #121212;">
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">01</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Turnkey audio packages</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, monitors, consoles, wireless</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">02</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">FOH and monitor engineering</b><span style="font-size: 15px; color: #5E5E5A;">James at FOH, monitors as needed</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">03</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">System design and tuning</b><span style="font-size: 15px; color: #5E5E5A;">Coverage and delay zones, measured</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">04</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Rental and logistics</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, amps, processors, transport</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">05</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Concert and event recording</b><span style="font-size: 15px; color: #5E5E5A;">Up to 64 tracks for mixdown</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">06</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Mobile studio</b><span style="font-size: 15px; color: #5E5E5A;">Studio-grade gear in your room</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">07</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Production and stage management</b><span style="font-size: 15px; color: #5E5E5A;">Advance and show-day support</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">08</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Backline</b><span style="font-size: 15px; color: #5E5E5A;">Amplifiers to drum sets</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">09</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Add-ons</b><span style="font-size: 15px; color: #5E5E5A;">Broadcast mix, in-ears, safe listening</span></span></li>
+</ol>
+</section>
+</div>
+<div class="blk" data-key="crowd" data-name="Crowd sizes" data-drag>
+<section aria-label="Crowd sizes" style="border-top: 2px solid #121212; border-bottom: 2px solid #121212;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+<div style="padding: 40px 24px 40px 0; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">500</span><span style="font-size: 15px; color: #5E5E5A;">Midsize venues, corporate events</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">2,500</span><span style="font-size: 15px; color: #5E5E5A;">Touring artists, county fairs</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">5,000</span><span style="font-size: 15px; color: #5E5E5A;">Festival stages, promoters</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1; color: #C23A0E;">10,000</span><span style="font-size: 15px; color: #5E5E5A;">Headline nights</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
+<section aria-label="Clients" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 32px;">
+<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 44px; line-height: 1; text-transform: uppercase; letter-spacing: -1px;">Clients</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px;">
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Fairs and civic events</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Touring acts and agents</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Production houses</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="paperwork" data-name="Paperwork" data-drag>
+<section aria-label="Paperwork" style="background: #121212; color: #F4F4F1;">
+<div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-wrap: wrap; gap: 40px 56px;">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(28px, 3.2vw, 40px); line-height: 1; text-transform: uppercase; letter-spacing: -1px;">For your vendor file</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C9C2;">James sends these with every quote.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.6;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
+</div>
+<ul style="flex: 2 1 480px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 40px;">
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Certificate of insurance</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">W-9 and references</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Rig list</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[PDF: MODELS AND QUANTITIES]</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Stage plot and power spec</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[PDF]</span></li>
+</ul>
+</div>
+</section>
+</div>
+<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
+<section aria-label="How a show runs" style="background: #E9E9E4; padding: 88px 32px;">
+<div style="max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px;">
+<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px;">Plan</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px;">Ready</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px; color: #C23A0E;">Go</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">If you want the show recorded to multitrack, ask ahead.</span></div>
+</div>
+</section>
+</div>
+<div class="blk" data-key="call" data-name="Phone band" data-drag>
+<section aria-label="Call" style="max-width: 1280px; margin: 0 auto; padding: 88px 32px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; justify-content: space-between; border-bottom: 2px solid #121212;">
+<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: clamp(36px, 6vw, 80px); letter-spacing: -2px; line-height: 1; text-decoration: none;">(707) 299-0167</a>
+<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 16px 26px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 2px; text-decoration: none;">GET A QUOTE</a>
+</section>
+</div>
+<div class="blk" data-key="footer" data-name="Footer">
+<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">
+<span>© 2026 STAGE PRODUCTION PRO</span><span>GRANTS PASS, OREGON · [STREET ADDRESS] · [EMAIL]</span>
+</footer>
+</div>
+</div>
+</main>
+<script>window.STAGEPRO_SAVE_URL="https://formspree.io/f/xeaebrzk";</script>
+<script>
+(function () {
+  'use strict';
+  var DESIGNS = [
+    { k: 'coverage', t: 'C · Coverage', s: 'Buyer first' },
+    { k: 'throw', t: 'D · Throw', s: 'Evidence first' },
+    { k: 'profile', t: 'E · Profile', s: 'James first' }
+  ];
+  var LS = 'stagepro-editor-v1';
+  var GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="8" r="1.6"/><circle cx="9" cy="8" r="1.6"/><circle cx="3" cy="13" r="1.6"/><circle cx="9" cy="13" r="1.6"/></g></svg>';
+  var state = { v: 1, designs: {}, notes: [], updatedAt: null };
+  var active = 'coverage', mode = 'edit';
+  var artifactNs = null, canPublish = true, pushTimer = null, needsSync = false, retried = false;
+  var orig = {}, origOrder = {};
+  var plainOK = true;
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function root(d) { return document.getElementById('design-' + d); }
+  function ds(d) { return state.designs[d] || (state.designs[d] = { order: null, texts: {} }); }
+  function title(d) { for (var i = 0; i < DESIGNS.length; i++) if (DESIGNS[i].k === d) return DESIGNS[i].t; return d; }
+  function blkOf(d, key) { return $('.blk[data-key="' + key + '"]', root(d)); }
+  function norm(s) { return String(s).replace(/ /g, ' ').replace(/\n+$/, ''); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clock(iso) { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
+
+  /* ---------- prepare editable text ---------- */
+  function prep(d) {
+    orig[d] = {};
+    origOrder[d] = $$('.blk[data-drag]', root(d)).map(function (b) { return b.dataset.key; });
+    $$('.blk', root(d)).forEach(function (blk) {
+      var list = orig[d][blk.dataset.key] = [];
+      var content = blk.firstElementChild;
+      function mark(e) { e.dataset.e = list.length; e.classList.add('ed'); e.spellcheck = true; list.push(norm(e.textContent)); }
+      [content].concat($$('*', content)).forEach(function (e) {
+        if (e.closest('svg,select,button,textarea,script,style') || e.tagName === 'INPUT') return;
+        var kids = Array.prototype.slice.call(e.childNodes);
+        var texts = kids.filter(function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
+        if (!texts.length) return;
+        var simple = kids.every(function (n) { return n.nodeType === 3 || (n.nodeType === 1 && n.tagName === 'BR'); });
+        if (simple) {
+          if (kids.some(function (n) { return n.nodeType === 1; })) {
+            e.textContent = kids.map(function (n) { return n.nodeType === 3 ? n.nodeValue.replace(/\s+/g, ' ').trim() : '\n'; }).join('');
+            e.style.whiteSpace = 'pre-line';
+          }
+          mark(e);
+        } else {
+          texts.forEach(function (t) {
+            var sp = document.createElement('span');
+            sp.textContent = t.nodeValue.replace(/\s+/g, ' ');
+            t.replaceWith(sp); mark(sp);
+          });
+        }
+      });
+    });
+  }
+
+  function setEditable(on) {
+    $$('.ed').forEach(function (e) {
+      if (!on) { e.removeAttribute('contenteditable'); return; }
+      if (plainOK) { try { e.contentEditable = 'plaintext-only'; } catch (x) { plainOK = false; } }
+      if (!plainOK) e.contentEditable = 'true';
+    });
+  }
+
+  /* ---------- block bars ---------- */
+  function buildBars(d) {
+    $$('.blk', root(d)).forEach(function (blk) {
+      var drag = blk.hasAttribute('data-drag');
+      var tab = el('div', 'tab'); tab.contentEditable = 'false';
+      var tin = el('div', 'tin');
+      var grip = el('span', 'grip'); grip.innerHTML = GRIP; tin.appendChild(grip);
+      tin.appendChild(el('span', 'bname', blk.dataset.name));
+      tin.appendChild(el('span', 'bstat', ''));
+      tin.appendChild(el('span', 'bnotes', ''));
+      var sv = el('button', 'ebtn primary save', 'Save edit'); sv.type = 'button';
+      sv.addEventListener('click', function () { saveBlock(d, blk); });
+      tin.appendChild(sv);
+      var rs = el('button', 'ebtn reset', 'Undo edits'); rs.type = 'button';
+      rs.addEventListener('click', function () { resetBlock(d, blk); });
+      tin.appendChild(rs);
+      if (drag) {
+        tab.setAttribute('data-drag', ''); tab.title = 'Drag to move this section';
+        var row = el('span', 'trow mv');
+        var up = el('button', 'ebtn', '↑'); up.type = 'button'; up.title = 'Move up'; up.setAttribute('aria-label', 'Move ' + blk.dataset.name + ' up');
+        var dn = el('button', 'ebtn', '↓'); dn.type = 'button'; dn.title = 'Move down'; dn.setAttribute('aria-label', 'Move ' + blk.dataset.name + ' down');
+        up.addEventListener('click', function () { nudge(blk, -1); });
+        dn.addEventListener('click', function () { nudge(blk, 1); });
+        row.appendChild(up); row.appendChild(dn); tin.appendChild(row);
+        tab.addEventListener('pointerdown', function (ev) { startBlockDrag(ev, blk); });
+      }
+      tab.appendChild(tin);
+      blk.appendChild(tab);
+    });
+  }
+
+  function changes(d, blk) {
+    var o = orig[d][blk.dataset.key], out = {};
+    $$('.ed', blk).forEach(function (e) {
+      var i = +e.dataset.e, cur = norm(e.textContent);
+      if (cur !== o[i]) out[i] = { from: o[i], to: cur };
+    });
+    return out;
+  }
+  function refreshBlock(d, blk) {
+    var key = blk.dataset.key, saved = ds(d).texts[key] || {};
+    var cur = changes(d, blk);
+    var dirty = JSON.stringify(cur) !== JSON.stringify(saved);
+    var edited = Object.keys(saved).length > 0;
+    blk.classList.toggle('dirty', dirty);
+    blk.classList.toggle('edited', edited && !dirty);
+    $('.bstat', blk).textContent = dirty ? 'Unsaved text edits' : (edited ? 'Edited, saved' : '');
+    $('.save', blk).disabled = !dirty;
+    $('.reset', blk).disabled = !dirty && !edited;
+    countDirty();
+  }
+  function countDirty() {
+    var n = $$('.blk.dirty').length;
+    if (n) setStatus(n + (n === 1 ? ' section has' : ' sections have') + ' unsaved text edits', 'warn');
+    else if ($('#status').dataset.kind === 'dirty') setStatus('', '');
+    if (n) $('#status').dataset.kind = 'dirty';
+  }
+  function saveBlock(d, blk) {
+    var ch = changes(d, blk), key = blk.dataset.key;
+    if (Object.keys(ch).length) ds(d).texts[key] = ch; else delete ds(d).texts[key];
+    refreshBlock(d, blk);
+    persist();
+  }
+  function resetBlock(d, blk) {
+    var o = orig[d][blk.dataset.key];
+    $$('.ed', blk).forEach(function (e) { e.textContent = o[+e.dataset.e]; });
+    saveBlock(d, blk);
+  }
+
+  /* ---------- order ---------- */
+  function currentOrder(d) { return $$('.blk[data-drag]', root(d)).map(function (b) { return b.dataset.key; }); }
+  function applyOrder(d, order) {
+    var R = root(d), foot = $('.blk[data-key="footer"]', R);
+    order.forEach(function (k) { var b = blkOf(d, k); if (b && b.hasAttribute('data-drag')) foot.parentNode.insertBefore(b, foot); });
+    origOrder[d].forEach(function (k) { if (order.indexOf(k) < 0) { var b = blkOf(d, k); if (b) foot.parentNode.insertBefore(b, foot); } });
+  }
+  function commitOrder(d) {
+    var o = currentOrder(d);
+    ds(d).order = o.join('|') === origOrder[d].join('|') ? null : o; renderNotes(d); persist();
+  }
+  function nudge(blk, dir) {
+    var items = $$('.blk[data-drag]', root(active)), i = items.indexOf(blk), j = i + dir;
+    if (j < 0 || j >= items.length) return;
+    if (dir < 0) items[j].before(blk); else items[j].after(blk);
+    commitOrder(active);
+    blk.scrollIntoView({ block: 'nearest' });
+  }
+  function reorderLive(items, me, y) {
+    var idx = items.indexOf(me);
+    for (var i = 0; i < items.length; i++) {
+      var b = items[i]; if (b === me) continue;
+      var r = b.getBoundingClientRect(), mid = r.top + r.height / 2;
+      if (i < idx && y < mid) { b.before(me); return; }
+      if (i > idx && y > mid) b.after(me);
+    }
+  }
+  function startBlockDrag(ev, blk) {
+    if (mode !== 'edit' || ev.button > 0 || ev.target.closest('button')) return;
+    ev.preventDefault();
+    var R = root(active), sy = ev.clientY, y = sy, raf = 0, done = false, moving = false;
+    function begin() {
+      moving = true;
+      document.body.style.userSelect = 'none';
+      R.classList.add('sorting'); blk.classList.add('dragging');
+      // the page collapses into strips: bring the grabbed strip under the pointer
+      window.scrollBy(0, blk.getBoundingClientRect().top - (y - 24));
+      raf = requestAnimationFrame(tick);
+    }
+    function tick() {
+      if (done) return;
+      if (y < barH() + 50) window.scrollBy(0, -14); else if (y > window.innerHeight - 50) window.scrollBy(0, 14);
+      reorderLive($$('.blk[data-drag]', R), blk, y);
+      raf = requestAnimationFrame(tick);
+    }
+    function move(e) { y = e.clientY; if (!moving && Math.abs(y - sy) > 5) begin(); }
+    function end() {
+      if (done) return; done = true; cancelAnimationFrame(raf);
+      document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', end, true); document.removeEventListener('pointercancel', end, true);
+      if (!moving) return;
+      document.body.style.userSelect = '';
+      R.classList.remove('sorting'); blk.classList.remove('dragging');
+      commitOrder(active);
+      window.scrollTo(0, window.scrollY + blk.getBoundingClientRect().top - barH() - 8);
+    }
+    document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
+  }
+  function barH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 58; }
+
+  /* ---------- notes ---------- */
+  function renderNotes(d) {
+    $$('.pin,.note-card', root(d)).forEach(function (n) { n.remove(); });
+    $$('.blk', root(d)).forEach(function (b) {
+      var c = state.notes.filter(function (x) { return x.design === d && x.key === b.dataset.key; }).length;
+      var t = $('.bnotes', b); if (t) t.textContent = c ? c + (c === 1 ? ' note' : ' notes') : '';
+    });
+    var order = $$('.blk', root(d)).map(function (b) { return b.dataset.key; });
+    var list = state.notes.filter(function (n) { return n.design === d; }).sort(function (a, b) {
+      return (order.indexOf(a.key) - order.indexOf(b.key)) || (a.y - b.y);
+    });
+    list.forEach(function (n, i) {
+      var blk = blkOf(d, n.key); if (!blk) return;
+      var p = el('button', 'pin', String(i + 1)); p.type = 'button';
+      p.style.left = 'calc((100% - var(--rail)) * ' + n.x + ')'; p.style.top = n.y + 'px';
+      p.setAttribute('aria-label', 'Note ' + (i + 1));
+      p.addEventListener('click', function (ev) { ev.stopPropagation(); openCard(d, blk, n, false); });
+      blk.appendChild(p);
+    });
+  }
+  function openCard(d, blk, note, isNew) {
+    $$('.note-card').forEach(function (c) { c.remove(); });
+    var card = el('div', 'note-card');
+    card.style.top = (note.y + 18) + 'px';
+    if (note.x > 0.55) card.style.right = 'calc(var(--rail) + (100% - var(--rail)) * ' + (1 - note.x) + ')'; else card.style.left = 'calc((100% - var(--rail)) * ' + note.x + ')';
+    card.appendChild(el('div', 'meta', (isNew ? 'New note on ' : 'Note on ') + blk.dataset.name + (note.at ? ' · ' + clock(note.at) : '')));
+    var ta = document.createElement('textarea'); ta.value = note.text || ''; ta.placeholder = 'Write your note'; ta.id = 'note-text';
+    ta.setAttribute('aria-label', 'Note text');
+    card.appendChild(ta);
+    var row = el('div', 'row');
+    var del = el('button', 'ebtn', isNew ? 'Cancel' : 'Delete'); del.type = 'button';
+    var close = el('button', 'ebtn', 'Close'); close.type = 'button';
+    var save = el('button', 'ebtn primary', 'Save note'); save.type = 'button';
+    del.addEventListener('click', function () {
+      if (!isNew) { state.notes = state.notes.filter(function (x) { return x.id !== note.id; }); persist(); }
+      renderNotes(d);
+    });
+    close.addEventListener('click', function () { card.remove(); });
+    save.addEventListener('click', function () {
+      var t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      note.text = t; note.at = new Date().toISOString();
+      if (isNew) state.notes.push(note);
+      persist(); renderNotes(d);
+    });
+    row.appendChild(del); if (!isNew) row.appendChild(close); row.appendChild(save);
+    card.appendChild(row);
+    card.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    blk.appendChild(card);
+    ta.focus();
+  }
+
+  /* ---------- persistence: every save is written to the page's edits.json, with a running log ---------- */
+  var wantPanel = false;
+  var ready = (window.claude && window.claude.use ? window.claude.use('artifact') : Promise.resolve(null))
+    .then(function (ns) { artifactNs = ns || null; }, function () { artifactNs = null; });
+  function setStatus(msg, cls) { var s = $('#status'); s.textContent = msg; s.className = cls || ''; s.dataset.kind = ''; }
+  function lines() {
+    var L = [];
+    DESIGNS.forEach(function (D) {
+      var d = D.k, s = ds(d);
+      if (s.order) L.push(D.t + ' | order | ' + currentOrder(d).map(function (k) { return blkOf(d, k).dataset.name; }).join(' > '));
+      Object.keys(s.texts).forEach(function (key) {
+        var b = blkOf(d, key), nm = b ? b.dataset.name : key;
+        Object.keys(s.texts[key]).forEach(function (i) { var c = s.texts[key][i]; L.push(D.t + ' | text | ' + nm + ' | "' + c.from + '" -> "' + c.to + '"'); });
+      });
+      state.notes.filter(function (n) { return n.design === d; }).forEach(function (n) { var b = blkOf(d, n.key); L.push(D.t + ' | comment | ' + (b ? b.dataset.name : n.key) + ' | ' + n.text); });
+    });
+    return L;
+  }
+  function logEntry() {
+    var cur = lines(), prev = Array.isArray(state.lastLines) ? state.lastLines : [];
+    var added = cur.filter(function (x) { return prev.indexOf(x) < 0; }), removed = prev.filter(function (x) { return cur.indexOf(x) < 0; });
+    if (!added.length && !removed.length) return;
+    if (!Array.isArray(state.log)) state.log = [];
+    state.log.push({ at: state.updatedAt, added: added, removed: removed });
+    if (state.log.length > 300) state.log = state.log.slice(-300);
+    state.lastLines = cur;
+  }
+  function persist(now) {
+    state.updatedAt = new Date().toISOString();
+    logEntry();
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+    if (SAVE_URL && !now) { unsent = true; setStatus('Changes not saved yet. Press Save.', 'warn'); return; }
+    setStatus('Saving…', '');
+    clearTimeout(pushTimer); pushTimer = setTimeout(push, now ? 0 : 1200);
+  }
+  // On the public site there is no Claude backend: Save posts the full state and log to the site's form inbox.
+  var SAVE_URL = window.STAGEPRO_SAVE_URL || '', unsent = false;
+  function postSave() {
+    var stamp = state.updatedAt;
+    var last = (state.log && state.log.length) ? state.log[state.log.length - 1] : null;
+    var body = { _subject: 'Stage Pro design edits saved ' + stamp, saved_at: stamp, saves_so_far: (state.log || []).length,
+      latest_change: last ? last.added.concat(last.removed.map(function (x) { return 'REMOVED: ' + x; })).join('\n') : '(no change)',
+      summary: summary(), data: JSON.stringify(state) };
+    fetch(SAVE_URL, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
+      if (!r.ok) throw new Error('save ' + r.status);
+      unsent = false; wantPanel = false;
+      if (state.updatedAt === stamp) { setStatus('Saved at ' + clock(stamp), 'ok'); countDirty(); }
+    }).catch(function () { failed(); });
+  }
+  function failed() {
+    setStatus('Not saved to the page. Your edits are kept in this browser only.', 'warn');
+    if (wantPanel) { wantPanel = false; openSend(); }
+  }
+  function push() {
+    ready.then(function () {
+      if (!artifactNs && SAVE_URL) { postSave(); return; }
+      if (!artifactNs || !canPublish) { failed(); return; }
+      var stamp = state.updatedAt;
+      artifactNs.publish({ 'edits.json': { content: JSON.stringify(state, null, 1), contentType: 'application/json' } }).then(function () {
+        needsSync = false; retried = false; wantPanel = false;
+        if (state.updatedAt === stamp) { setStatus('Saved at ' + clock(stamp), 'ok'); countDirty(); }
+      }, function (err) {
+        var c = err && err.code;
+        if (c === 'conflict') { setStatus('The page was updated elsewhere. Reloading with your edits kept.', 'warn'); return; }
+        if ((c === 'rate_limited' || c === 'upstream_error' || !c) && !retried) { retried = true; setStatus('Saving…', ''); pushTimer = setTimeout(push, 6000 + Math.random() * 3000); return; }
+        canPublish = false; failed();
+      });
+    });
+  }
+  function saveAll() {
+    DESIGNS.forEach(function (D) {
+      $$('.blk.dirty', root(D.k)).forEach(function (blk) {
+        var ch = changes(D.k, blk), key = blk.dataset.key;
+        if (Object.keys(ch).length) ds(D.k).texts[key] = ch; else delete ds(D.k).texts[key];
+        refreshBlock(D.k, blk);
+      });
+    });
+    wantPanel = true; persist(true);
+  }
+  function valid(s) { return s && typeof s === 'object' && s.designs && typeof s.designs === 'object' && Array.isArray(s.notes); }
+  function applyState() {
+    DESIGNS.forEach(function (D) {
+      var d = D.k, s = ds(d);
+      if (Array.isArray(s.order)) applyOrder(d, s.order.map(String)); else s.order = null;
+      if (!s.texts || typeof s.texts !== 'object') s.texts = {};
+      Object.keys(s.texts).forEach(function (key) {
+        var blk = blkOf(d, key); if (!blk) return;
+        Object.keys(s.texts[key]).forEach(function (i) {
+          var e = $('.ed[data-e="' + (+i) + '"]', blk), c = s.texts[key][i];
+          if (e && c && typeof c.to === 'string') e.textContent = c.to;
+        });
+      });
+      $$('.blk', root(d)).forEach(function (b) { refreshBlock(d, b); });
+      renderNotes(d);
+    });
+    state.notes = state.notes.filter(function (n) { return n && typeof n.text === 'string' && typeof n.key === 'string' && isFinite(n.x) && isFinite(n.y); });
+  }
+
+  /* ---------- send panel ---------- */
+  function summary() {
+    var L = ['STAGE PRO SITE EDITS', 'Last change: ' + (state.updatedAt || 'none'), ''];
+    DESIGNS.forEach(function (D) {
+      var d = D.k, s = ds(d);
+      L.push('== ' + D.t + ' ==');
+      L.push('Section order' + (s.order ? ' (changed): ' : ' (unchanged): ') + currentOrder(d).map(function (k) { return blkOf(d, k).dataset.name; }).join(' > '));
+      Object.keys(s.texts).forEach(function (key) {
+        var b = blkOf(d, key), nm = b ? b.dataset.name : key;
+        Object.keys(s.texts[key]).forEach(function (i) { var c = s.texts[key][i]; L.push('Text in ' + nm + ': "' + c.from + '" -> "' + c.to + '"'); });
+      });
+      state.notes.filter(function (n) { return n.design === d; }).forEach(function (n) { var b = blkOf(d, n.key); L.push('Note on ' + (b ? b.dataset.name : n.key) + ': ' + n.text); });
+      L.push('');
+    });
+    L.push('--- data ---'); L.push(JSON.stringify(state));
+    return L.join('\n');
+  }
+  function openSend() {
+    var w = el('div'); w.id = 'send';
+    var box = el('div', 'box');
+    box.appendChild(el('h2', '', 'This browser could not save to the page'));
+    box.appendChild(el('p', '', 'Nothing has reached Josiah yet. Your edits are kept in this browser. To get them to him now, copy the text below and send it to him.'));
+    var ta = document.createElement('textarea'); ta.readOnly = true; ta.value = summary(); ta.id = 'send-text'; ta.setAttribute('aria-label', 'All changes');
+    box.appendChild(ta);
+    var row = el('div', 'row');
+    var close = el('button', 'ebtn', 'Close'); close.type = 'button'; close.addEventListener('click', function () { w.remove(); });
+    var copy = el('button', 'ebtn primary', 'Copy all'); copy.type = 'button';
+    copy.addEventListener('click', function () {
+      function fallback() { ta.focus(); ta.select(); copy.textContent = 'Selected. Press Ctrl or Cmd + C'; }
+      try { navigator.clipboard.writeText(ta.value).then(function () { copy.textContent = 'Copied'; }, fallback); } catch (e) { fallback(); }
+    });
+    row.appendChild(close); row.appendChild(copy); box.appendChild(row);
+    w.appendChild(box);
+    w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); });
+    document.body.appendChild(w);
+  }
+
+  /* ---------- tabs and modes ---------- */
+  var HINTS = {
+    edit: '<b>Edit.</b> Click any text to change it, then press “Save” at the top right. You can save as often as you like. Each section has a tab down its right side. Drag the tab up or down to move that section.',
+    comment: '<b>Comment.</b> Click anywhere on the design to leave a comment there. Click a numbered pin to read, change or delete it.',
+    preview: '<b>Preview.</b> The page as a visitor would see it. Editing is off.'
+  };
+  function setMode(m) {
+    mode = m;
+    document.body.classList.remove('mode-edit', 'mode-comment', 'mode-preview');
+    document.body.classList.add('mode-' + m);
+    $$('#modes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    setEditable(m === 'edit');
+    $$('.note-card').forEach(function (c) { c.remove(); });
+    $('#hint').innerHTML = HINTS[m];
+  }
+  function setDesign(d) {
+    active = d;
+    DESIGNS.forEach(function (D) { root(D.k).hidden = D.k !== d; });
+    $$('#tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.d === d)); });
+    try { localStorage.setItem(LS + '-tab', d); } catch (e) {} window.scrollTo(0, 0);
+  }
+
+  /* ---------- boot ---------- */
+  function boot(remote) {
+    var local = null;
+    try { local = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
+    var pick = null;
+    if (valid(remote)) pick = remote;
+    if (valid(local) && (!pick || String(local.updatedAt || '') > String(pick.updatedAt || ''))) { pick = local; needsSync = !!local.updatedAt; }
+    if (pick) state = { v: 1, designs: pick.designs, notes: pick.notes, updatedAt: pick.updatedAt || null, log: Array.isArray(pick.log) ? pick.log : [], lastLines: Array.isArray(pick.lastLines) ? pick.lastLines : [] };
+
+    var tabs = $('#tabs');
+    DESIGNS.forEach(function (D) {
+      var b = el('button'); b.type = 'button'; b.dataset.d = D.k; b.setAttribute('role', 'tab');
+      b.appendChild(el('span', '', D.t)); b.appendChild(el('small', '', D.s));
+      b.addEventListener('click', function () { setDesign(D.k); });
+      tabs.appendChild(b);
+      prep(D.k); buildBars(D.k);
+    });
+    applyState();
+    $$('#modes button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); });
+    $('#save-btn').addEventListener('click', saveAll);
+
+    var stage = $('#stage');
+    stage.addEventListener('input', function (ev) {
+      var e = ev.target.closest && ev.target.closest('.ed'); if (!e) return;
+      var blk = e.closest('.blk'); refreshBlock(blk.closest('.design').dataset.design, blk);
+    });
+    stage.addEventListener('keydown', function (ev) {
+      var e = ev.target.closest && ev.target.closest('.ed'); if (!e || ev.key !== 'Enter') return;
+      if (!(plainOK && e.style.whiteSpace === 'pre-line')) { ev.preventDefault(); e.blur(); }
+    });
+    stage.addEventListener('paste', function (ev) {
+      var e = ev.target.closest && ev.target.closest('.ed'); if (!e || plainOK) return;
+      ev.preventDefault();
+      var t = (ev.clipboardData || window.clipboardData).getData('text');
+      try { document.execCommand('insertText', false, t); } catch (x) {}
+    });
+    stage.addEventListener('submit', function (ev) { ev.preventDefault(); });
+    stage.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (t.closest('.tab,.pin,.note-card')) return;
+      var a = t.closest('a');
+      if (a) {
+        var h = a.getAttribute('href') || '';
+        if (mode !== 'preview' || h.charAt(0) === '#') ev.preventDefault();
+        if (mode === 'preview' && h.length > 1 && h.charAt(0) === '#') { var tg = document.getElementById(h.slice(1)); if (tg) goToEl(tg); }
+      }
+      if (mode === 'comment') {
+        var blk = t.closest('.blk'); if (!blk) return;
+        ev.preventDefault();
+        var r = blk.firstElementChild.getBoundingClientRect();
+        openCard(active, blk, { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), design: active, key: blk.dataset.key, x: Math.min(.97, Math.max(.03, (ev.clientX - r.left) / r.width)), y: Math.round(ev.clientY - r.top), text: '', at: null }, true);
+      }
+    });
+    function goToEl(tg) { var top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 58; window.scrollTo(0, window.scrollY + tg.getBoundingClientRect().top - top); }
+
+    var tb = $('#topbar');
+    function measure() { document.documentElement.style.setProperty('--bar-h', tb.offsetHeight + 'px'); }
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(tb); else window.addEventListener('resize', measure);
+
+    var tab = null; try { tab = localStorage.getItem(LS + '-tab'); } catch (e) {}
+    setMode('edit');
+    setDesign(DESIGNS.some(function (D) { return D.k === tab; }) ? tab : 'coverage');
+    if (state.updatedAt) setStatus('Loaded edits saved at ' + clock(state.updatedAt), '');
+
+    ready.then(function () {
+      if (artifactNs && needsSync) {
+        // edits made on this device that never reached the page: send them after the next deliberate action
+        var once = function () { document.removeEventListener('pointerdown', once, true); if (needsSync) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 800); } };
+        document.addEventListener('pointerdown', once, true);
+      }
+    });
+  }
+
+  var got = false;
+  function go(r) { if (got) return; got = true; boot(r); }
+  try {
+    fetch('edits.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(go, function () { go(null); });
+  } catch (e) { go(null); }
+  setTimeout(function () { go(null); }, 4000);
+})();
+
+</script>
+</body>
+</html>
