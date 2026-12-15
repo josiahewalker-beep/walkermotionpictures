@@ -92,6 +92,14 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
  .seg button small{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#notes{position:fixed;z-index:75;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;box-sizing:border-box;background:var(--ch-bg);color:var(--ch-fg);border:1px solid var(--ch-line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:12px;font-family:var(--ui)}
+#notes .nhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px}
+#notes .nbtns{display:flex;gap:6px}
+#notes .nbody{display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.45}
+#notes .nitem{border-top:1px solid var(--ch-line);padding-top:8px}
+#notes .nwhen{color:var(--ch-dim);font-size:11.5px;margin-bottom:3px}
+#notes .nchg{white-space:pre-wrap;word-break:break-word}
+#notes .nempty{margin:0;color:var(--ch-dim)}
 
 /* scroll motion: applied only once the script adds .mo, so the page is complete without it */
 .mo-bar{position:sticky;top:calc(var(--bar-h,0px) + env(safe-area-inset-top,0px));height:0;z-index:35;pointer-events:none}
@@ -697,7 +705,7 @@ body.mode-preview .mo-bar i{right:0}
 </div>
 </div>
 </main>
-<script>window.STAGEPRO_SAVE_URL="https://formspree.io/f/xeaebrzk";</script>
+<script>window.STAGEPRO_NOTES_URL="https://stagepro-notes.walkermotionpictures.workers.dev";window.STAGEPRO_NOTES_KEY="uLVU2AtKiDlMTOFT6i1NJxLo";window.STAGEPRO_SAVE_URL=window.STAGEPRO_NOTES_URL+"/save?k="+window.STAGEPRO_NOTES_KEY;</script>
 <script>
 (function () {
   'use strict';
@@ -1111,6 +1119,7 @@ body.mode-preview .mo-bar i{right:0}
       if (!r.ok) throw new Error('save ' + r.status);
       unsent = false; wantPanel = false;
       if (state.updatedAt === stamp) { setStatus('Saved at ' + clock(stamp), 'ok'); countDirty(); }
+      if (notesEl) loadNotes();
     }).catch(function () { failed(); });
   }
   function failed() {
@@ -1161,6 +1170,51 @@ body.mode-preview .mo-bar i{right:0}
     });
     state.notes = state.notes.filter(function (n) { return n && typeof n.text === 'string' && typeof n.key === 'string' && isFinite(n.x) && isFinite(n.y); });
   }
+
+  /* ---------- notes dropdown (public copy): lists every save held on the notes store ---------- */
+  var NOTES_URL = window.STAGEPRO_NOTES_URL || '', NOTES_KEY = window.STAGEPRO_NOTES_KEY || '';
+  var notesEl = null;
+  function closeNotes() { if (notesEl) { notesEl.remove(); notesEl = null; } }
+  function when(iso) { try { var d = new Date(iso); return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return iso; } }
+  function loadNotes() {
+    if (!notesEl) return;
+    var body = $('.nbody', notesEl); body.textContent = 'Loading…';
+    fetch(NOTES_URL + '/notes?k=' + encodeURIComponent(NOTES_KEY), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('notes ' + r.status); return r.json(); }).then(function (d) {
+      if (!notesEl) return;
+      body.textContent = '';
+      if (!d.log || !d.log.length) { body.appendChild(el('p', 'nempty', 'No saves yet. Press Save after an edit and it shows up here.')); return; }
+      d.log.forEach(function (e) {
+        var item = el('div', 'nitem');
+        item.appendChild(el('div', 'nwhen', when(e.at) + ' · save ' + e.saves_so_far));
+        item.appendChild(el('div', 'nchg', e.latest_change || '(no change)'));
+        body.appendChild(item);
+      });
+    }).catch(function () { if (notesEl) body.textContent = 'Could not load the notes.'; });
+  }
+  function toggleNotes(anchor) {
+    if (notesEl) { closeNotes(); return; }
+    notesEl = el('div'); notesEl.id = 'notes';
+    var head = el('div', 'nhead'); head.appendChild(el('strong', '', 'Saved edits'));
+    var hb = el('div', 'nbtns');
+    if (/[?&]admin=1/.test(location.search)) {
+      var clr = el('button', 'ebtn', 'Clear all'); clr.type = 'button';
+      clr.addEventListener('click', function () {
+        if (clr.textContent === 'Clear all') { clr.textContent = 'Tap again to clear'; return; }
+        fetch(NOTES_URL + '/clear?k=' + encodeURIComponent(NOTES_KEY), { method: 'POST' }).then(loadNotes, loadNotes); clr.textContent = 'Clear all';
+      });
+      hb.appendChild(clr);
+    }
+    var x = el('button', 'ebtn', 'Close'); x.type = 'button'; x.addEventListener('click', closeNotes); hb.appendChild(x);
+    head.appendChild(hb);
+    notesEl.appendChild(head); notesEl.appendChild(el('div', 'nbody'));
+    document.body.appendChild(notesEl);
+    var r = anchor.getBoundingClientRect();
+    notesEl.style.top = Math.max(8, r.bottom + 8) + 'px';
+    notesEl.style.left = Math.max(12, Math.min(window.innerWidth - notesEl.offsetWidth - 12, r.right - notesEl.offsetWidth)) + 'px';
+    loadNotes();
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeNotes(); });
+  document.addEventListener('pointerdown', function (ev) { if (notesEl && !ev.target.closest('#notes') && !ev.target.closest('header a')) closeNotes(); });
 
   /* ---------- send panel ---------- */
   function summary() {
@@ -1263,6 +1317,7 @@ body.mode-preview .mo-bar i{right:0}
       var t = ev.target;
       if (t.closest('.tab,.pin,.note-card')) return;
       var a = t.closest('a');
+      if (a && NOTES_URL && mode !== 'comment' && a.closest('header') && /get a quote/i.test(a.textContent)) { ev.preventDefault(); toggleNotes(a); return; }
       if (a) {
         var h = a.getAttribute('href') || '';
         if (mode !== 'preview' || h.charAt(0) === '#') ev.preventDefault();
