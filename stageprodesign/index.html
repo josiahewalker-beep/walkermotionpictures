@@ -9,7 +9,7 @@
 <body>
 <title>Stage Pro site editor</title>
 <meta name="claude:search" content="An editable preview of three Stage Pro website designs: Coverage, Throw and Profile. Switch designs with the tabs, click text to change it, drag sections to reorder them, and drop notes on any section. Saved edits are kept so they can be applied to the real site.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bitter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: sticky editor bar on top, the chosen design in the middle, a slim section rail fixed on the right. */
 :root{--ch-bg:#17191e;--ch-2:#23262d;--ch-line:#3a3f4b;--ch-fg:#f1f1ee;--ch-dim:#a9adb8;--ch-acc:#5fe3b3;--ch-acc-ink:#0c2a20;--ch-warn:#ffcf5c;--ed-out:#12b886;--rail:150px;--bar-h:58px;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
@@ -93,18 +93,65 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* scroll motion: applied only once the script adds .mo, so the page is complete without it */
+.mo-bar{position:sticky;top:calc(var(--bar-h,0px) + env(safe-area-inset-top,0px));height:0;z-index:35;pointer-events:none}
+.mo-bar i{position:absolute;left:0;right:var(--rail,0px);top:0;height:3px;transform:scaleX(var(--pp,0));transform-origin:left;background:var(--mo-acc,#888)}
+body.mode-preview .mo-bar i{right:0}
+.mo .m{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*70ms),transform .9s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*70ms)}
+.mo .m.in{opacity:1;transform:none}
+.mo .m-mask{clip-path:inset(0 0 100% 0);transform:translateY(38%);transition:clip-path 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+.mo .m-mask.in{clip-path:inset(-12% -6% -18% -6%);transform:none}
+.mo .m-clip{clip-path:inset(100% 0 0 0);transition:clip-path 1.2s cubic-bezier(.7,0,.2,1)}
+.mo .m-clip.in{clip-path:inset(0)}
+.mo .m-up{display:inline-block;clip-path:inset(0 0 100% 0);transform:translateY(70%);transition:clip-path .9s cubic-bezier(.2,.7,.2,1) .15s,transform .9s cubic-bezier(.2,.7,.2,1) .15s}
+.mo .m-up.in{clip-path:inset(-15% -8% -20% -8%);transform:none}
+/* Throw: slow focus pull */
+.mo-throw .m{transform:translateY(12px);filter:blur(10px);transition:opacity 1.1s ease calc(var(--i,0)*90ms),transform 1.1s ease calc(var(--i,0)*90ms),filter 1.1s ease calc(var(--i,0)*90ms)}
+.mo-throw .m.in{filter:none}
+/* Profile: hard editorial wipes, no fades */
+.mo-profile .m{opacity:1;transform:none;clip-path:inset(0 100% 0 0);transition:clip-path .7s cubic-bezier(.8,0,.2,1) calc(var(--i,0)*60ms)}
+.mo-profile .m.in{clip-path:inset(0 -2% 0 0)}
+.mo-profile .m-mask{clip-path:inset(0 100% 0 0);transform:none;transition:clip-path .9s cubic-bezier(.8,0,.2,1)}
+.mo-profile .m-mask.in{clip-path:inset(-12% -6% -18% -6%)}
+.mo-profile .m-clip{clip-path:inset(0 0 0 100%)}
+/* diagrams draw when they come into view */
+.mo svg .dr{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s cubic-bezier(.3,.6,.2,1) calc(var(--i,0)*220ms + 200ms)}
+.mo svg.in .dr{stroke-dashoffset:0}
+.mo svg .throw,.mo svg .throw2{animation:none}
+.mo svg .dt{opacity:0;transition:opacity .5s ease calc(var(--i,0)*45ms + 700ms)}
+.mo svg.in .dt{opacity:1}
+/* pieces tied to scroll position */
+.mo .s-bar{transform:scaleX(var(--p,1));transform-origin:left}
+.mo .s-step{opacity:calc(.22 + .78*var(--on,1));transform:translateY(calc((1 - var(--on,1))*10px));transition:opacity .45s ease,transform .45s ease}
+.mo .s-rule{background:linear-gradient(var(--mo-acc),var(--mo-acc)) left top/calc(var(--p,1)*100%) 1px no-repeat}
+.mo .s-rule>span:first-child{transform:translateX(calc((1 - var(--p,1))*48px));opacity:calc(.25 + .75*var(--p,1))}
+.mo .s-drift{transform:translateX(calc((.5 - var(--p,.5))*var(--dir,1)*110px));will-change:transform}
+.mo .s-hero{transform:translateY(calc(var(--hy,0)*-1px))}
+.sorting .m,.sorting .m-mask,.sorting .m-clip,.sorting .m-up{opacity:1!important;clip-path:none!important;transform:none!important;filter:none!important}
+
 /* the three designs, scoped */
 .d-coverage a{color:#1F4FFF}.d-coverage a:hover{color:#0B2FC2}
 @keyframes wave{0%{opacity:.15}50%{opacity:.9}100%{opacity:.15}}
 .w1{animation:wave 4s ease-in-out infinite}.w2{animation:wave 4s ease-in-out .5s infinite}.w3{animation:wave 4s ease-in-out 1s infinite}.w4{animation:wave 4s ease-in-out 1.5s infinite}.w5{animation:wave 4s ease-in-out 2s infinite}
-.d-coverage input,.d-coverage select,.d-coverage textarea{font:400 17px Geist,sans-serif;color:#111418;background:#F5F6F3;border:1px solid #C9CDD1;border-radius:10px;padding:14px;box-sizing:border-box;width:100%}
+.rg{position:absolute;right:0;bottom:0;width:min(68%,980px);height:100%;display:block}
+@keyframes rg-grow{from{transform:scale(1)}to{transform:scale(var(--q))}}
+.rg-grow{transform-origin:0 0;animation:rg-grow 3.4s linear infinite}
+@media (max-width:820px){.rg{position:relative;width:100%;height:260px;order:2}.rg-sec{display:flex;flex-direction:column}}
+@media (prefers-reduced-motion:reduce){.rg-grow{animation:none}}
+.d-coverage input,.d-coverage select,.d-coverage textarea{font:400 17px Bitter,serif;color:#111418;background:#F5F6F3;border:1px solid #C9CDD1;border-radius:10px;padding:14px;box-sizing:border-box;width:100%}
 .d-throw a{color:#D9DBDD}.d-throw a:hover{color:#C9A15A}
 @keyframes draw{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
 .throw{stroke-dasharray:1400;animation:draw 3.2s cubic-bezier(.3,.6,.2,1) .4s both}
 .throw2{stroke-dasharray:1400;animation:draw 3.2s cubic-bezier(.3,.6,.2,1) .9s both}
-.d-throw input,.d-throw select,.d-throw textarea{font:400 17px 'Hanken Grotesk',sans-serif;color:#E8E9EA;background:#15171A;border:1px solid #2C3036;border-radius:0;padding:14px;box-sizing:border-box;width:100%}
+@keyframes wv1{0%{transform:translate(var(--x0),var(--y0)) scale(var(--k0));opacity:0}8%{opacity:.95}86%{opacity:.95}94%{opacity:0}100%{transform:translate(var(--x1),var(--y1)) scale(var(--k1));opacity:0}}
+.wv-1{vector-effect:non-scaling-stroke;stroke-width:1.1px;transform-origin:0 0;animation:wv1 var(--dur) linear infinite}
+@media (prefers-reduced-motion:reduce){.wv-1{animation:none;opacity:0}}
+.sw-text{position:relative;z-index:2}
+.sw-fig{margin-top:-120px!important}
+@media (max-width:900px){.sw-fig{margin-top:24px!important}}
+.d-throw input,.d-throw select,.d-throw textarea{font:400 17px Bitter,serif;color:#E8E9EA;background:#15171A;border:1px solid #2C3036;border-radius:0;padding:14px;box-sizing:border-box;width:100%}
 .d-profile a{color:#121212}.d-profile a:hover{color:#C23A0E}
-.d-profile input,.d-profile select,.d-profile textarea{font:400 17px Archivo,sans-serif;color:#121212;background:#FBFBF9;border:0;border-bottom:2px solid #121212;border-radius:0;padding:12px 2px;box-sizing:border-box;width:100%}
+.d-profile input,.d-profile select,.d-profile textarea{font:400 17px Bitter,serif;color:#121212;background:#FBFBF9;border:0;border-bottom:2px solid #121212;border-radius:0;padding:12px 2px;box-sizing:border-box;width:100%}
 </style>
 <div id="topbar">
 <span class="brand">Stage Pro</span>
@@ -115,7 +162,7 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 </div>
 <div id="hint"></div>
 <main id="stage">
-<div class="design d-coverage" id="design-coverage" data-design="coverage" hidden style="width: 100%; background: #F5F6F3; color: #111418; font-family: Geist, sans-serif;">
+<div class="design d-coverage" id="design-coverage" data-design="coverage" hidden style="width: 100%; background: #F5F6F3; color: #111418; font-family: Bitter, serif;">
 <div class="blk" data-key="header" data-name="Header and menu">
 <header style="max-width: 1240px; margin: 0 auto; padding: 24px 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between;">
 <a href="#coverage-top" style="display: flex; align-items: center; gap: 10px; color: #111418; text-decoration: none; font-weight: 700; font-size: 22px; letter-spacing: -.5px;"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #1F4FFF;"></span>Stage Pro</a>
@@ -129,54 +176,41 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 </header>
 </div>
 <div class="blk" data-key="hero" data-name="Hero" data-drag>
-<section id="coverage-top" style="max-width: 1240px; margin: 0 auto; padding: 56px 32px 80px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center;">
-<div style="flex: 1 1 460px; display: flex; flex-direction: column; gap: 28px;">
-<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 14px; letter-spacing: 1px; color: #1F4FFF;">CONCERT SOUND · GRANTS PASS, OREGON · 500 TO 10,000</p>
-<h1 style="margin: 0; font-weight: 600; font-size: clamp(56px, 7.4vw, 104px); line-height: .98; letter-spacing: -3.5px;">Every seat hears the show.</h1>
-<p style="margin: 0; max-width: 520px; font-size: 20px; line-height: 1.55; color: #4C5560;">James Walker has mixed live sound for forty years. He tunes the system to your room before doors and mixes the show himself.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 12px;">
-<a href="#coverage-book" style="background: #1F4FFF; color: #FCFCFA; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">Get a quote</a>
-<a href="tel:7072990167" style="border: 1px solid #C9CDD1; color: #111418; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">(707) 299-0167</a>
-</div>
-</div>
-<figure style="flex: 1 1 460px; margin: 0; background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px;">
-<svg viewBox="0 0 520 400" role="img" aria-label="Plan view of a venue with sound coverage spreading evenly from the stage to the back of the room" style="width: 100%; height: auto;">
-<rect x="160" y="16" width="200" height="40" rx="6" fill="#111418"/>
-<circle cx="150" cy="36" r="7" fill="#1F4FFF"/><circle cx="370" cy="36" r="7" fill="#1F4FFF"/>
-<g fill="none" stroke="#1F4FFF" stroke-width="1.5">
-<path class="w1" d="M70 90 Q260 150 450 90"/>
-<path class="w2" d="M40 150 Q260 225 480 150"/>
-<path class="w3" d="M25 215 Q260 300 495 215"/>
-<path class="w4" d="M15 280 Q260 370 505 280"/>
-<path class="w5" d="M10 340 Q260 430 510 340" stroke-dasharray="4 6"/>
-</g>
-<g fill="#111418" opacity=".22">
-<circle cx="120" cy="120" r="3"/><circle cx="200" cy="130" r="3"/><circle cx="320" cy="130" r="3"/><circle cx="400" cy="120" r="3"/>
-<circle cx="90" cy="190" r="3"/><circle cx="180" cy="205" r="3"/><circle cx="260" cy="210" r="3"/><circle cx="340" cy="205" r="3"/><circle cx="430" cy="190" r="3"/>
-<circle cx="70" cy="260" r="3"/><circle cx="160" cy="275" r="3"/><circle cx="260" cy="282" r="3"/><circle cx="360" cy="275" r="3"/><circle cx="450" cy="260" r="3"/>
-<circle cx="110" cy="335" r="3"/><circle cx="210" cy="350" r="3"/><circle cx="310" cy="350" r="3"/><circle cx="410" cy="335" r="3"/>
-</g>
+<section id="coverage-top" class="rg-sec" style="position: relative; overflow: hidden; background: #1F4FFF;">
+<svg class="rg" viewBox="0 0 800 700" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><radialGradient id="coverage-rgf" gradientUnits="userSpaceOnUse" cx="800" cy="700" r="520"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".7" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="coverage-rgm" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="700"><rect width="800" height="700" fill="url(#coverage-rgf)"/></mask></defs>
+<g mask="url(#coverage-rgm)"><g transform="translate(800 700)"><g class="rg-grow" fill="none" stroke="#FCFCFA" style="--q: 1.3;"><circle r="26.2" stroke-width="1.4"/><circle r="34" stroke-width="1.8"/><circle r="44.2" stroke-width="2.3"/><circle r="57.5" stroke-width="3"/><circle r="74.7" stroke-width="3.9"/><circle r="97.1" stroke-width="5"/><circle r="126.2" stroke-width="6.6"/><circle r="164.1" stroke-width="8.5"/><circle r="213.3" stroke-width="11.1"/><circle r="277.3" stroke-width="14.4"/><circle r="360.6" stroke-width="18.7"/><circle r="468.7" stroke-width="24.4"/><circle r="609.3" stroke-width="31.7"/><circle r="792.1" stroke-width="41.2"/><circle r="1029.8" stroke-width="53.5"/></g></g></g>
+
 </svg>
-<figcaption style="display: flex; justify-content: space-between; gap: 16px; font-family: 'Geist Mono', monospace; font-size: 13px; color: #4C5560;"><span>COVERAGE MAP · ILLUSTRATION</span><span>STAGE TO BACK ROW</span></figcaption>
-</figure>
+<div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 72px 32px 96px; box-sizing: border-box;">
+<div class="rg-text" style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 28px; max-width: 760px;">
+<p style="margin: 0; font-family: Bitter, serif; font-size: 14px; letter-spacing: .07em; color: #DDE5FF; font-weight: 600;">CONCERT SOUND · OREGON STATEWIDE AND BEYOND · 500 TO 10,000</p>
+<h1 style="margin: 0; font-weight: 400; font-size: clamp(44px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif; color: #FCFCFA;">Live sound for fairs, venues and touring acts.</h1>
+<p style="margin: 0; max-width: 520px; font-size: 20px; line-height: 1.55; color: #DDE5FF;">James Walker has mixed live sound for forty years. He tunes the system to your room before doors and mixes the show himself.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px;">
+<a href="#coverage-book" style="background: #FCFCFA; color: #1F4FFF; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">Get a quote</a>
+<a href="tel:7072990167" style="border: 1px solid rgba(252,252,250,.6); color: #FCFCFA; padding: 16px 26px; border-radius: 999px; font-weight: 500; font-size: 17px; text-decoration: none;">(707) 299-0167</a>
+</div>
+</div>
+</div>
 </section>
 </div>
 <div class="blk" data-key="stats" data-name="Stats" data-drag>
 <section aria-label="At a glance" style="border-top: 1px solid #DDE0E3; border-bottom: 1px solid #DDE0E3; background: #FCFCFA;">
 <div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px;">
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">40 yrs</span><span style="font-size: 15px; color: #4C5560;">James Walker on the desk</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">500–10k</span><span style="font-size: 15px; color: #4C5560;">Crowd sizes the rig scales to</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">64</span><span style="font-size: 15px; color: #4C5560;">Channels recorded live</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 44px; letter-spacing: -1.5px;">Smaart</span><span style="font-size: 15px; color: #4C5560;">Used to tune every room</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 44px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">40 yrs</span><span style="font-size: 15px; color: #4C5560;">James Walker mixing live sound</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 44px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">500–10k</span><span style="font-size: 15px; color: #4C5560;">Crowd sizes the rig scales to</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 44px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">64</span><span style="font-size: 15px; color: #4C5560;">Channels recorded live</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 44px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Smaart</span><span style="font-size: 15px; color: #4C5560;">Used to tune every room</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
 <section id="coverage-who" aria-label="Clients" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 32px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; line-height: 1.05;">Who Stage Pro works for</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">Who Stage Pro works for</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
 <div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Fairs and civic events</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
-<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James works every date of a season himself.</span></div>
 <div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Touring acts and agents</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
 <div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 600; font-size: 19px;">Production houses</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
 </div>
@@ -186,7 +220,7 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section aria-label="Paperwork" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px;">
 <div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 20px; padding: 40px; display: flex; flex-wrap: wrap; gap: 32px 48px;">
 <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.05;">What comes with the quote</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 40px; letter-spacing: -.5px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">What comes with the quote</h2>
 <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #4C5560;">James sends these with every quote.</p>
 <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #111418;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
 </div>
@@ -201,70 +235,62 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 </div>
 <div class="blk" data-key="services" data-name="Services" data-drag>
 <section id="coverage-services" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 88px; display: flex; flex-direction: column; gap: 32px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; max-width: 720px; line-height: 1.05;">What you can hire</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; max-width: 720px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">What you can hire</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1px; background: #DDE0E3; border: 1px solid #DDE0E3; border-radius: 20px; overflow: hidden;">
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">01</span><b style="font-weight: 600; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">02</span><b style="font-weight: 600; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">03</span><b style="font-weight: 600; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James plans the coverage for your site and then measures it in Smaart.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">04</span><b style="font-weight: 600; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">05</span><b style="font-weight: 600; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">06</span><b style="font-weight: 600; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">The recording rig can be set up in a band room, church or garage.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">07</span><b style="font-weight: 600; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">08</span><b style="font-weight: 600; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Amps and drum kits are available when the rider asks for them.</span></div>
-<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">09</span><b style="font-weight: 600; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">01</span><b style="font-weight: 600; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">02</span><b style="font-weight: 600; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">03</span><b style="font-weight: 600; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James plans the coverage for your site and then measures it in Smaart.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">04</span><b style="font-weight: 600; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">05</span><b style="font-weight: 600; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">06</span><b style="font-weight: 600; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">The recording rig can be set up in a band room, church or garage.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">07</span><b style="font-weight: 600; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">08</span><b style="font-weight: 600; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">Amps and drum kits are available when the rider asks for them.</span></div>
+<div style="background: #FCFCFA; padding: 28px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: Bitter, serif; font-size: 13px; color: #1F4FFF; font-weight: 600;">09</span><b style="font-weight: 600; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.5; color: #4C5560;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="crowd" data-name="Crowd sizes" data-drag>
 <section aria-label="Crowd sizes" style="background: #111418; color: #F5F6F3; padding: 88px 32px;">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 48px; letter-spacing: -1.5px; line-height: 1.05;">Crowd sizes</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">Crowd sizes</h2>
 <div style="position: relative; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #3A4048, #1F4FFF);"></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px;">
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">500</span><span style="font-size: 15px; color: #AEB5BD;">Midsize venues, corporate events</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">2,500</span><span style="font-size: 15px; color: #AEB5BD;">Touring artists, county fairs</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px;">5,000</span><span style="font-size: 15px; color: #AEB5BD;">Festival stages, promoters</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 600; font-size: 40px; letter-spacing: -1px; color: #8EA8FF;">10,000</span><span style="font-size: 15px; color: #AEB5BD;">Headline nights</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 40px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">500</span><span style="font-size: 15px; color: #AEB5BD;">Midsize venues, corporate events</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 40px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">2,500</span><span style="font-size: 15px; color: #AEB5BD;">Touring artists, county fairs</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 40px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">5,000</span><span style="font-size: 15px; color: #AEB5BD;">Festival stages, promoters</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 40px; letter-spacing: -.5px; color: #8EA8FF; font-family: 'Alfa Slab One', serif;">10,000</span><span style="font-size: 15px; color: #AEB5BD;">Headline nights</span></div>
 </div>
 <p style="margin: 0; font-size: 16px; color: #AEB5BD;">Stage Pro also takes jobs under 500, such as backyards and conference rooms.</p>
 </div>
 </section>
 </div>
-<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
-<section aria-label="How a show runs" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px;">
-<h2 style="grid-column: 1 / -1; margin: 0 0 8px; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.05;">How a show runs</h2>
-<div style="border-top: 2px solid #111418; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">01 / PLAN</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
-<div style="border-top: 2px solid #111418; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">02 / READY</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
-<div style="border-top: 2px solid #1F4FFF; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #1F4FFF;">03 / GO</span><span style="font-size: 17px; line-height: 1.55; color: #4C5560;">If you want the show recorded to multitrack, ask ahead.</span></div>
-</section>
-</div>
 <div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
 <section id="coverage-rig" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-wrap: wrap; gap: 48px;">
 <div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 20px;">
-<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #4C5560;">THE RIG</p>
-<p style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px; line-height: 1.15;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 13px; letter-spacing: .07em; color: #4C5560; font-weight: 600;">THE RIG</p>
+<p style="margin: 0; font-weight: 400; font-size: 40px; letter-spacing: -.5px; line-height: 1.15; font-family: 'Alfa Slab One', serif;">L-Acoustics<br>Meyer Sound<br>EAW</p>
 <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4C5560;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
 </div>
 <div style="flex: 2 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
-<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">RATIONAL ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
-<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">HELA</span><b style="font-weight: 600; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
-<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #1F4FFF;">L-ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">[WHICH L-ACOUSTICS MODULES]</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #1F4FFF; font-weight: 600;">RATIONAL ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #1F4FFF; font-weight: 600;">HELA</span><b style="font-weight: 600; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
+<div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #1F4FFF; font-weight: 600;">L-ACOUSTICS</span><b style="font-weight: 600; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #4C5560;">[WHICH L-ACOUSTICS MODULES]</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="artists" data-name="Artists" data-drag>
 <section aria-label="Artists" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 20px;">
-<p style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #4C5560;">ARTISTS JAMES HAS MIXED</p>
-<p style="margin: 0; font-weight: 500; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.4; letter-spacing: -.5px; color: #8A929B;"><span style="color: #111418;">Jefferson Starship, Robin Trower, The Monkees,</span> Pablo Cruise, Geoff Tate, Richie Ramone, Filter, Alien Ant Farm, The Ataris, Vixen, Canaan Smith, Tyler Rich, Jeremy McComb, Cory Asbury.</p>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 13px; letter-spacing: .07em; color: #4C5560; font-weight: 600;">ARTISTS JAMES HAS MIXED</p>
+<p style="margin: 0; font-weight: 400; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.4; letter-spacing: -.5px; color: #8A929B; font-family: 'Alfa Slab One', serif;"><span style="color: #111418;">Jefferson Starship, Robin Trower, The Monkees,</span> Pablo Cruise, Geoff Tate, Richie Ramone, Filter, Alien Ant Farm, The Ataris, Vixen, Canaan Smith, Tyler Rich, Jeremy McComb, Cory Asbury.</p>
 </section>
 </div>
 <div class="blk" data-key="james" data-name="James" data-drag>
 <section id="coverage-crew" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 0px; display: flex; flex-direction: column; gap: 28px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 40px; letter-spacing: -1px;">Who you’ll work with</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 40px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Who you’ll work with</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
 <div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #E6E9EC; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #4C5560;">James at FOH</div><b style="font-weight: 600; font-size: 19px;">James Walker</b><span style="font-size: 15px; color: #4C5560;">Lead engineer and owner</span></div>
 <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px;">
-<p style="margin: 0; font-weight: 500; font-size: 30px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-weight: 400; font-size: 30px; line-height: 1.25; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
 <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #4C5560;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
 </div>
 </div>
@@ -274,7 +300,7 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section id="coverage-book" style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 88px;">
 <div style="background: #FCFCFA; border: 1px solid #DDE0E3; border-radius: 28px; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px;">
 <div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 18px;">
-<h2 style="margin: 0; font-weight: 600; font-size: 56px; letter-spacing: -2px; line-height: 1;">Get a quote</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 56px; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Get a quote</h2>
 <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #4C5560;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5.</p>
 <a href="tel:7072990167" style="font-weight: 600; font-size: 28px; letter-spacing: -.5px; text-decoration: none;">(707) 299-0167</a>
 </div>
@@ -288,101 +314,110 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Event date<input type="date" name="date"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Expected crowd<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
 <label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4C5560;">Rider or notes<textarea name="notes" rows="3"></textarea></label>
-<button type="button" style="grid-column: 1 / -1; background: #1F4FFF; color: #FCFCFA; border: none; border-radius: 999px; padding: 18px; font: 500 17px Geist, sans-serif; cursor: pointer;">Request a quote</button>
+<button type="button" style="grid-column: 1 / -1; background: #1F4FFF; color: #FCFCFA; border: none; border-radius: 999px; padding: 18px; font: 500 17px Bitter, serif; cursor: pointer;">Request a quote</button>
 </form>
 </div>
 </section>
 </div>
 <div class="blk" data-key="footer" data-name="Footer">
 <footer style="border-top: 1px solid #DDE0E3;">
-<div style="max-width: 1240px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 13px; color: #4C5560;">
-<span>© 2026 Stage Production Pro</span><span>Grants Pass, Oregon · [STREET ADDRESS] · [EMAIL]</span>
+<div style="max-width: 1240px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: Bitter, serif; font-size: 13px; color: #4C5560; font-weight: 600;">
+<span>© 2026 Stage Production Pro</span><span>[STREET ADDRESS] · [EMAIL]</span>
 </div>
 </footer>
 </div>
 </div>
-<div class="design d-throw" id="design-throw" data-design="throw" hidden style="width: 100%; background: #0E0F11; color: #E8E9EA; font-family: 'Hanken Grotesk', sans-serif;">
+<div class="design d-throw" id="design-throw" data-design="throw" hidden style="width: 100%; background: #0E0F11; color: #E8E9EA; font-family: Bitter, serif;">
 <div class="blk" data-key="header" data-name="Header and menu">
 <header style="max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: center; justify-content: space-between;">
 <a href="#throw-top" style="color: #E8E9EA; text-decoration: none; font-weight: 500; font-size: 15px; letter-spacing: 6px;">STAGE PRO</a>
-<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 32px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px;">
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 32px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; font-weight: 600;">
 <a href="#throw-rig" style="text-decoration: none;">RIG</a>
 <a href="#throw-shows" style="text-decoration: none;">ARTISTS</a>
 <a href="#throw-services" style="text-decoration: none;">SERVICES</a>
 <a href="#throw-crew" style="text-decoration: none;">ENGINEER</a>
 </nav>
-<a href="#throw-book" style="border: 1px solid #C9A15A; color: #C9A15A; padding: 12px 22px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; text-decoration: none;">GET A QUOTE</a>
+<a href="#throw-book" style="border: 1px solid #C9A15A; color: #C9A15A; padding: 12px 22px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; text-decoration: none; font-weight: 600;">GET A QUOTE</a>
 </header>
 </div>
 <div class="blk" data-key="hero" data-name="Hero" data-drag>
-<section id="throw-top" style="max-width: 1280px; margin: 0 auto; padding: 48px 32px 32px; display: flex; flex-direction: column; gap: 28px;">
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 4px; color: #C9A15A;">CONCERT SOUND · GRANTS PASS, OREGON</p>
-<h1 style="margin: 0; font-weight: 300; font-size: clamp(56px, 9vw, 136px); line-height: .98; letter-spacing: -3px;">Sound for <span style="color: #C9A15A;">500</span><br>to <span style="color: #C9A15A;">10,000.</span></h1>
-<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: end; justify-content: space-between;">
-<p style="margin: 0; max-width: 560px; font-size: 20px; line-height: 1.55; color: #A9AFB5;">James Walker tunes every system to the room and mixes the show himself. He’s based in Grants Pass and has been doing this for forty years.</p>
+<section id="throw-top" style="max-width: 1280px; margin: 0 auto; padding: 48px 32px 56px; display: flex; flex-direction: column; gap: 36px;">
+<div class="sw-stage" style="position: relative;">
+<div class="sw-text" style="display: flex; flex-direction: column; gap: 28px;">
+<p style="margin: 0; font-family: Bitter, serif; font-size: 16px; letter-spacing: .07em; color: #C9A15A; font-weight: 600;">CONCERT SOUND</p>
+<h1 style="margin: 0; font-weight: 400; font-size: clamp(48px, 7.4vw, 112px); line-height: 1; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Sound for <span style="color: #C9A15A;">500</span><br>to <span style="color: #C9A15A;">10,000.</span></h1>
+</div>
+<figure class="sw-fig" style="margin: 0;">
+<svg viewBox="0 0 1200 640" role="img" aria-label="Section view of a venue: a flown line array at the stage, with four throw lines landing at even intervals from the front floor to the back row" style="width: 100%; height: auto; display: block;">
+<g transform="translate(1200 0) scale(-1 1)">
+<g fill="none" stroke="#3A3F46" stroke-width="1.5">
+<path d="M40 540 H210 V546 H40"/><path d="M40 580 H210 M210 546 V580 M100 546 V580 M140 546 V580 M180 546 V580"/>
+<path d="M210 580 H620 L1160 440 V420"/>
+<path d="M56 16 H250 M56 28 H250 M56 28 L68 16 L80 28 L92 16 L104 28 L116 16 L128 28 L140 16 L152 28 L164 16 L176 28 L188 16 L200 28 L212 16 L224 28 L236 16 L248 28"/>
+<path d="M62 28 V540 M74 28 V540"/>
+<path d="M161 28 V51" stroke="#8B9299" stroke-dasharray="2 3"/>
+<rect x="156" y="33" width="10" height="9" fill="#1C1F23" stroke="#8B9299"/>
+<path d="M576 580 V573 H608 V580 M584 573 V567 H600 V573"/>
+</g>
+<g fill="#1C1F23" stroke="#A9AFB5" stroke-width="1" stroke-linejoin="round">
+<defs><g id="throw-cab"><path d="M0 0 V15 L-44 10.5 V3 Z"/><path d="M-6 1.2 V14" stroke-opacity=".45"/></g></defs>
+<g transform="translate(182 60) rotate(20.5)"><path d="M-46 -6 H3 V-2 H-46 Z"/><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(2.75)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(2.75)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(3.5)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(4)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(4.5)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(5)"><use href="#throw-cab"/>
+<g transform="translate(0 15.5) rotate(5.5)"><use href="#throw-cab"/>
+</g></g></g></g></g></g></g></g>
+<rect x="216" y="546" width="38" height="16"/><rect x="216" y="563" width="38" height="16"/>
+</g>
+<g class="wv" fill="none" stroke="#C9A15A" stroke-linecap="round">
+<g style="--x0: 195.14px; --y0: 81.94px; --k0: 0.13; --x1: 1100px; --y1: 443.54px; --k1: 0.6; --dur: 64.40s;"><path class="wv-1" style="animation-delay: 0.000s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -3.066s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -6.134s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -9.200s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -12.266s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -15.334s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -18.400s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -21.466s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -24.534s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -27.600s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -30.666s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -33.734s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -36.800s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -39.866s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -42.934s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -46.000s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -49.066s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -52.134s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -55.200s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -58.266s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/><path class="wv-1" style="animation-delay: -61.334s;" d="M0.98 -71.67 A100 100 0 0 1 -48.68 52.61"/></g>
+<g style="--x0: 181.45px; --y0: 111.98px; --k0: 0.13; --x1: 910px; --y1: 492.8px; --k1: 0.6; --dur: 55.20s;"><path class="wv-1" style="animation-delay: 0.000s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -3.066s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -6.134s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -9.200s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -12.266s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -15.334s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -18.400s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -21.466s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -24.534s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -27.600s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -30.666s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -33.734s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -36.800s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -39.866s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -42.934s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -46.000s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -49.066s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/><path class="wv-1" style="animation-delay: -52.134s;" d="M8.24 -71.2 A100 100 0 0 1 -53.76 47.4"/></g>
+<g style="--x0: 163.76px; --y0: 140.83px; --k0: 0.13; --x1: 720px; --y1: 542.07px; --k1: 0.6; --dur: 46.00s;"><path class="wv-1" style="animation-delay: 0.000s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -3.066s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -6.134s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -9.200s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -12.266s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -15.334s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -18.400s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -21.466s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -24.534s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -27.600s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -30.666s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -33.734s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -36.800s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -39.866s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/><path class="wv-1" style="animation-delay: -42.934s;" d="M18.31 -69.3 A100 100 0 0 1 -59.97 39.25"/></g>
+<g style="--x0: 141.34px; --y0: 167.05px; --k0: 0.13; --x1: 530px; --y1: 568px; --k1: 0.6; --dur: 36.80s;"><path class="wv-1" style="animation-delay: 0.000s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -3.066s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -6.134s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -9.200s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -12.266s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -15.334s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -18.400s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -21.466s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -24.534s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -27.600s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -30.666s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/><path class="wv-1" style="animation-delay: -33.734s;" d="M30.17 -65.02 A100 100 0 0 1 -65.92 28.13"/></g>
+</g>
+<g fill="#D9DBDD" opacity=".35">
+<circle cx="300" cy="574" r="3"/><circle cx="380" cy="574" r="3"/><circle cx="460" cy="574" r="3"/><circle cx="540" cy="574" r="3"/><circle cx="660" cy="563.6" r="3"/><circle cx="760" cy="537.7" r="3"/><circle cx="860" cy="511.8" r="3"/><circle cx="960" cy="485.9" r="3"/><circle cx="1060" cy="459.9" r="3"/><circle cx="1140" cy="439.2" r="3"/>
+</g>
+<g stroke="#5A6068" stroke-width="1">
+<path d="M150 620 H1150"/><path d="M150 612 V628"/><path d="M400 614 V626"/><path d="M650 612 V628"/><path d="M900 614 V626"/><path d="M1150 612 V628"/>
+</g>
+</g>
+</svg>
+</figure>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: end; justify-content: space-between; border-top: 1px solid #2C3036; padding-top: 28px;">
+<p style="margin: 0; max-width: 560px; font-size: 20px; line-height: 1.55; color: #A9AFB5;">James Walker tunes every system to the room and mixes the show himself. He has been doing this for forty years.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center;">
-<a href="#throw-book" style="background: #C9A15A; color: #0E0F11; padding: 18px 30px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 3px; text-decoration: none; font-weight: 500;">GET A QUOTE</a>
+<a href="#throw-book" style="background: #C9A15A; color: #0E0F11; padding: 18px 30px; font-family: Bitter, serif; font-size: 13px; letter-spacing: .07em; text-decoration: none; font-weight: 600;">GET A QUOTE</a>
 <a href="tel:7072990167" style="color: #E8E9EA; font-weight: 300; font-size: 26px; text-decoration: none;">(707) 299-0167</a>
 </div>
 </div>
 </section>
 </div>
-<div class="blk" data-key="diagram" data-name="Throw diagram" data-drag>
-<section aria-label="Throw to the back row" style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 80px;">
-<figure style="margin: 0; border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036; padding: 32px 0 20px; display: flex; flex-direction: column; gap: 16px;">
-<svg viewBox="0 0 1200 400" role="img" aria-label="Section view of a venue: a flown line array at the stage, with throw lines reaching the floor and the back row about 200 feet away" style="width: 100%; height: auto;">
-<g fill="none" stroke="#3A3F46" stroke-width="1.5">
-<path d="M40 340 H210 V300 H40"/>
-<path d="M210 340 H620 L1160 200 V180"/>
-<path d="M150 20 V58"/>
-</g>
-<g fill="#1C1F23" stroke="#8B9299" stroke-width="1.2">
-<rect x="124" y="58" width="52" height="14"/>
-<rect x="124" y="73" width="52" height="14"/>
-<rect x="125" y="88" width="52" height="14" transform="rotate(2 151 95)"/>
-<rect x="126" y="103" width="52" height="14" transform="rotate(4 152 110)"/>
-<rect x="128" y="118" width="52" height="14" transform="rotate(7 154 125)"/>
-<rect x="131" y="132" width="52" height="14" transform="rotate(11 157 139)"/>
-<rect x="135" y="146" width="52" height="14" transform="rotate(16 161 153)"/>
-<rect x="140" y="159" width="52" height="14" transform="rotate(22 166 166)"/>
-</g>
-<g stroke="#C9A15A" fill="none" stroke-width="1.6">
-<path class="throw" d="M178 68 L1150 196"/>
-<path class="throw2" d="M182 116 L700 318"/>
-<path class="throw2" d="M190 166 L360 338"/>
-</g>
-<g fill="#D9DBDD" opacity=".35">
-<circle cx="300" cy="334" r="3"/><circle cx="380" cy="334" r="3"/><circle cx="460" cy="334" r="3"/><circle cx="540" cy="334" r="3"/>
-<circle cx="660" cy="324" r="3"/><circle cx="760" cy="298" r="3"/><circle cx="860" cy="272" r="3"/><circle cx="960" cy="246" r="3"/><circle cx="1060" cy="220" r="3"/><circle cx="1140" cy="199" r="3"/>
-</g>
-<g stroke="#5A6068" stroke-width="1">
-<path d="M150 380 H1150"/><path d="M150 372 V388"/><path d="M400 374 V386"/><path d="M650 372 V388"/><path d="M900 374 V386"/><path d="M1150 372 V388"/>
-</g>
-</svg>
-<figcaption style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;"><span>SECTION VIEW · FLOWN LINE ARRAY</span><span>STAGE → BACK ROW · DESIGNED AND TUNED ON SITE</span></figcaption>
-</figure>
-</section>
-</div>
 <div class="blk" data-key="stats" data-name="Stats" data-drag>
 <section aria-label="At a glance" style="max-width: 1280px; margin: 0 auto; padding: 0 32px 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px;">
-<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">40</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">YEARS ON THE DESK</span></div>
-<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">64</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">CHANNELS RECORDED LIVE</span></div>
-<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">500–10k</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">CROWD SIZES THE RIG SCALES TO</span></div>
-<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 300; font-size: 56px; letter-spacing: -2px;">Smaart</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">USED TO TUNE EVERY ROOM</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 400; font-size: 56px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">40</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">YEARS MIXING LIVE SOUND</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 400; font-size: 56px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">64</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">CHANNELS RECORDED LIVE</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 400; font-size: 56px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">500–10k</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">CROWD SIZES THE RIG SCALES TO</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 400; font-size: 56px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Smaart</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">USED TO TUNE EVERY ROOM</span></div>
 </section>
 </div>
 <div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
 <section id="throw-rig" style="border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px;">
 <div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 20px;">
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">THE RIG</p>
-<p style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.15;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #C9A15A; font-weight: 600;">THE RIG</p>
+<p style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; line-height: 1.15; font-family: 'Alfa Slab One', serif;">L-Acoustics<br>Meyer Sound<br>EAW</p>
 <p style="margin: 0; font-size: 15px; line-height: 1.65; color: #8B9299;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
 </div>
 <div style="flex: 2 1 560px; display: flex; flex-direction: column;">
-<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">RATIONAL ACOUSTICS</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Safe listening consulting</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">HELA</span></div>
-<div style="border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">System engineer certified <span style="color: #8B9299; font-weight: 400;">[which modules]</span></b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">L-ACOUSTICS</span></div>
+<p style="margin: 0 0 20px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #C9A15A; font-weight: 600;">JAMES’S CERTIFICATIONS</p>
+<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">RATIONAL ACOUSTICS</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">Safe listening consulting</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">HELA</span></div>
+<div style="border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036; padding: 22px 0; display: flex; flex-wrap: wrap; gap: 6px 32px; justify-content: space-between;"><b style="font-weight: 500; font-size: 19px;">System engineer certified <span style="color: #8B9299; font-weight: 400;">[which modules]</span></b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">L-ACOUSTICS</span></div>
 </div>
 </div>
 </section>
@@ -391,52 +426,43 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section id="throw-shows" style="background: #15171A; padding: 96px 32px;">
 <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px;">
 <div style="display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; justify-content: space-between;">
-<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1;">Artists</h2>
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">ARTISTS JAMES HAS MIXED</p>
+<h2 style="margin: 0; font-weight: 400; font-size: 56px; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Artists</h2>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">ARTISTS JAMES HAS MIXED</p>
 </div>
 <div data-picture-slot style="width: 100%; aspect-ratio: 21 / 9; background: #1C1F23; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #8B9299;">Stage Pro’s flown PA at a real show</div>
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[ARTIST] · [VENUE] · [CAPACITY] · [SYSTEM, CABINETS PER SIDE] · FOH JAMES WALKER</p>
 <div style="display: flex; flex-direction: column;">
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Jefferson Starship</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Robin Trower</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">The Monkees</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036;"><span style="font-weight: 300; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -1px;">Filter</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Jefferson Starship</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Robin Trower</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036;"><span style="font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">The Monkees</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline; padding: 22px 0; border-top: 1px solid #2C3036; border-bottom: 1px solid #2C3036;"><span style="font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Filter</span><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[VENUE] · [CAPACITY] · [SYSTEM]</span></div>
 </div>
 <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #A9AFB5;">Also Pablo Cruise, Geoff Tate, Richie Ramone, Alien Ant Farm, The Ataris, Vixen, Canaan Smith, Tyler Rich, Jeremy McComb and Cory Asbury.</p>
 </div>
 </section>
 </div>
-<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
-<section aria-label="How a show runs" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px;">
-<h2 style="grid-column: 1 / -1; margin: 0 0 8px; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.05;">Show day</h2>
-<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">01 · PLAN</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
-<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">02 · READY</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
-<div style="display: flex; flex-direction: column; gap: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; color: #C9A15A;">03 · GO</span><span style="font-size: 18px; line-height: 1.6; color: #A9AFB5;">If you want the show recorded to multitrack, ask ahead.</span></div>
-</section>
-</div>
 <div class="blk" data-key="services" data-name="Services" data-drag>
 <section id="throw-services" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: flex; flex-direction: column; gap: 40px;">
-<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1.05; max-width: 760px;">Services and rental</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 56px; letter-spacing: -.5px; line-height: 1.05; max-width: 760px; font-family: 'Alfa Slab One', serif;">Services and rental</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 48px;">
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">01</span><b style="font-weight: 500; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">02</span><b style="font-weight: 500; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">03</span><b style="font-weight: 500; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James plans the coverage for your site and then measures it in Smaart.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">04</span><b style="font-weight: 500; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">05</span><b style="font-weight: 500; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">06</span><b style="font-weight: 500; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">The recording rig can be set up in a band room, church or garage.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">07</span><b style="font-weight: 500; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">08</span><b style="font-weight: 500; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Amps and drum kits are available when the rider asks for them.</span></div>
-<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9A15A;">09</span><b style="font-weight: 500; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">01</span><b style="font-weight: 500; font-size: 20px;">Turnkey audio packages</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A full PA sized to your crowd: line arrays, monitors, consoles and wireless.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">02</span><b style="font-weight: 500; font-size: 20px;">FOH and monitor engineering</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James mixes front of house and hires a monitor engineer when one is needed.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">03</span><b style="font-weight: 500; font-size: 20px;">System design and tuning</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James plans the coverage for your site and then measures it in Smaart.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">04</span><b style="font-weight: 500; font-size: 20px;">Rental and logistics</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Line arrays, amps, processors and wireless are available to rent without an engineer, delivered.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">05</span><b style="font-weight: 500; font-size: 20px;">Concert and event recording</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James can record the show on up to 64 channels, with every source on its own track.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">06</span><b style="font-weight: 500; font-size: 20px;">Mobile studio</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">The recording rig can be set up in a band room, church or garage.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">07</span><b style="font-weight: 500; font-size: 20px;">Production and stage management</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James does the advance with the artist’s team ahead of time and runs the stage on the day.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">08</span><b style="font-weight: 500; font-size: 20px;">Backline</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Amps and drum kits are available when the rider asks for them.</span></div>
+<div style="border-top: 1px solid #2C3036; padding: 24px 0; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; color: #C9A15A; font-weight: 600;">09</span><b style="font-weight: 500; font-size: 20px;">Add-ons</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">A broadcast mix, in-ear monitors, recording feeds or a safe-listening plan can be added to a show.</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="james" data-name="James" data-drag>
 <section id="throw-crew" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 0px; display: flex; flex-direction: column; gap: 28px;">
-<h2 style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px;">The engineer</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">The engineer</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
-<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 12px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #1C1F23; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #8B9299;">James at FOH</div><b style="font-weight: 500; font-size: 19px;">James Walker</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">LEAD ENGINEER · OWNER</span></div>
+<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 12px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #1C1F23; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #8B9299;">James at FOH</div><b style="font-weight: 500; font-size: 19px;">James Walker</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">LEAD ENGINEER · OWNER</span></div>
 <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px;">
-<p style="margin: 0; font-weight: 300; font-size: 34px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-weight: 400; font-size: 34px; line-height: 1.25; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
 <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #A9AFB5;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
 </div>
 </div>
@@ -444,10 +470,10 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 </div>
 <div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
 <section aria-label="Clients" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 40px;">
-<h2 style="margin: 0; font-weight: 300; font-size: 56px; letter-spacing: -1.5px; line-height: 1.05;">Buyers</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 56px; letter-spacing: -.5px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">Buyers</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px;">
 <div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Fairs and civic events</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
-<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Casinos, venues and concert series</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Casinos, venues and concert series</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">James works every date of a season himself.</span></div>
 <div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Touring acts and agents</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
 <div style="border-top: 1px solid #C9A15A; padding-top: 20px; display: flex; flex-direction: column; gap: 10px;"><b style="font-weight: 500; font-size: 20px;">Production houses</b><span style="font-size: 16px; line-height: 1.55; color: #A9AFB5;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
 </div>
@@ -457,15 +483,15 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section aria-label="Paperwork" style="background: #15171A;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-wrap: wrap; gap: 40px 56px;">
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px;">
-<h2 style="margin: 0; font-weight: 300; font-size: 48px; letter-spacing: -1px; line-height: 1.05;">Documents</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 48px; letter-spacing: -.5px; line-height: 1.05; font-family: 'Alfa Slab One', serif;">Documents</h2>
 <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #A9AFB5;">James sends these with every quote.</p>
 <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #E8E9EA;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
 </div>
 <ul style="flex: 2 1 480px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 40px;">
-<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Certificate of insurance</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
-<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">W-9 and references</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
-<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Rig list</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[PDF: MODELS AND QUANTITIES]</span></li>
-<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Stage plot and power spec</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #8B9299;">[PDF]</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Certificate of insurance</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">W-9 and references</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Rig list</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[PDF: MODELS AND QUANTITIES]</span></li>
+<li style="border-top: 1px solid #C9A15A; padding-top: 16px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 500; font-size: 18px;">Stage plot and power spec</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">[PDF]</span></li>
 </ul>
 </div>
 </section>
@@ -474,66 +500,65 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section id="throw-book" style="border-top: 1px solid #2C3036;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px;">
 <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 20px;">
-<h2 style="margin: 0; font-weight: 300; font-size: clamp(48px, 6vw, 80px); letter-spacing: -2px; line-height: 1;">Request a quote</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: clamp(48px, 6vw, 80px); letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Request a quote</h2>
 <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #A9AFB5;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5. You can also call him.</p>
-<a href="tel:7072990167" style="color: #C9A15A; font-weight: 300; font-size: 36px; letter-spacing: -.5px; text-decoration: none;">(707) 299-0167</a>
+<a href="tel:7072990167" style="color: #C9A15A; font-weight: 400; font-size: 36px; letter-spacing: -.5px; text-decoration: none; font-family: 'Alfa Slab One', serif;">(707) 299-0167</a>
 </div>
 <form style="flex: 1 1 480px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;">
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">NAME<input type="text" name="name"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EMAIL<input type="email" name="email"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">PHONE<input type="tel" name="phone"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">ORGANIZATION<input type="text" name="org"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">VENUE AND CITY<input type="text" name="venue"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EVENT DATE<input type="date" name="date"></label>
-<label style="display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
-<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
-<button type="button" style="grid-column: 1 / -1; background: #C9A15A; color: #0E0F11; border: none; padding: 18px; font: 500 13px 'IBM Plex Mono', monospace; letter-spacing: 3px; cursor: pointer;">REQUEST A QUOTE</button>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">NAME<input type="text" name="name"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">EMAIL<input type="email" name="email"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">PHONE<input type="tel" name="phone"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">ORGANIZATION<input type="text" name="org"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">VENUE AND CITY<input type="text" name="venue"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">EVENT DATE<input type="date" name="date"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
+<button type="button" style="grid-column: 1 / -1; background: #C9A15A; color: #0E0F11; border: none; padding: 18px; font: 600 13px Bitter, serif; letter-spacing: .07em; cursor: pointer;">REQUEST A QUOTE</button>
 </form>
 </div>
 </section>
 </div>
 <div class="blk" data-key="footer" data-name="Footer">
-<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #8B9299;">
-<span>© 2026 STAGE PRODUCTION PRO</span><span>GRANTS PASS, OREGON · [STREET ADDRESS] · [EMAIL]</span>
+<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #8B9299; font-weight: 600;">
+<span>© 2026 STAGE PRODUCTION PRO</span><span>[STREET ADDRESS] · [EMAIL]</span>
 </footer>
 </div>
 </div>
-<div class="design d-profile" id="design-profile" data-design="profile" hidden style="width: 100%; background: #F4F4F1; color: #121212; font-family: Archivo, sans-serif;">
+<div class="design d-profile" id="design-profile" data-design="profile" hidden style="width: 100%; background: #F4F4F1; color: #121212; font-family: Bitter, serif;">
 <div class="blk" data-key="header" data-name="Header and menu">
 <header style="border-bottom: 2px solid #121212;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; justify-content: space-between;">
-<a href="#profile-top" style="text-decoration: none; font-weight: 800; font-stretch: 125%; font-size: 22px; letter-spacing: -.5px;">STAGE PRO</a>
-<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px;">
+<a href="#profile-top" style="text-decoration: none; font-weight: 400; font-size: 22px; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">STAGE PRO</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; font-weight: 600;">
 <a href="#profile-crew" style="text-decoration: none;">JAMES</a>
 <a href="#profile-credits" style="text-decoration: none;">CREDITS</a>
 <a href="#profile-book" style="text-decoration: none;">CONTACT</a>
 <a href="#profile-services" style="text-decoration: none;">SERVICES</a>
 </nav>
-<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 12px 20px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; text-decoration: none;">GET A QUOTE</a>
+<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 12px 20px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; text-decoration: none; font-weight: 600;">GET A QUOTE</a>
 </div>
 </header>
 </div>
 <div class="blk" data-key="hero" data-name="Hero" data-drag>
 <section id="profile-top" style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 72px; display: flex; flex-direction: column; gap: 32px;">
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;"><span>GRANTS PASS, OREGON</span><span>LIVE SOUND · RECORDING · SYSTEM TUNING</span></div>
-<h1 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(48px, 8.4vw, 128px); line-height: .9; letter-spacing: -2px; text-transform: uppercase;">Concert sound for <span style="color: #FF4F1A;">500</span> to <span style="color: #FF4F1A;">10,000</span>.</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;"><span>CONCERT SOUND</span><span>LIVE SOUND · RECORDING · SYSTEM TUNING</span></div>
+<h1 style="margin: 0; font-weight: 400; font-size: clamp(48px, 8.4vw, 128px); line-height: 1; letter-spacing: -.5px; text-transform: uppercase; font-family: 'Alfa Slab One', serif;">Concert sound for <span style="color: #FF4F1A;">500</span> to <span style="color: #FF4F1A;">10,000</span>.</h1>
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: stretch;">
 <figure style="flex: 3 1 560px; margin: 0; display: flex; flex-direction: column; gap: 12px;">
 <div data-picture-slot style="width: 100%; aspect-ratio: 16 / 9; background: #DEDED8; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #5E5E5A;">James at FOH, mid-show</div>
-<figcaption style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; line-height: 1.6; color: #5E5E5A;">FOH: JAMES WALKER · PA: [SYSTEM] · TUNED IN SMAART · [VENUE, CAPACITY]</figcaption>
 </figure>
 <div style="flex: 2 1 320px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; border-top: 2px solid #121212; padding-top: 20px;">
-<p style="margin: 0; font-size: 22px; line-height: 1.45; font-weight: 400;">James Walker plans the system, tunes it to your site and mixes the show himself. He’s based in Grants Pass and works across southern Oregon and along I-5.</p>
+<p style="margin: 0; font-size: 22px; line-height: 1.45; font-weight: 400;">James Walker plans the system, tunes it to your site and mixes the show himself. He works across southern Oregon and along I-5.</p>
 <div style="display: flex; flex-direction: column; gap: 0;">
 <div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>Lead engineer</span><b>James Walker</b></div>
-<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>On the desk</span><b>40 years</b></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>Mixing live sound</span><b>40 years</b></div>
 <div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; font-size: 15px;"><span>Systems</span><b>L-Acoustics · Meyer · EAW</b></div>
-<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; border-bottom: 1px solid #C9C7C2; font-size: 15px;"><span>Tuning</span><b>Smaart Operator, Level 1</b></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #C9C7C2; border-bottom: 1px solid #C9C7C2; font-size: 15px;"><span>Certification</span><b>Smaart Operator, Level 1</b></div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center;">
-<a href="#profile-book" style="background: #FF4F1A; color: #121212; padding: 18px 28px; font-weight: 700; font-stretch: 125%; font-size: 18px; text-decoration: none;">GET A QUOTE →</a>
-<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: 22px; text-decoration: none;">(707) 299-0167</a>
+<a href="#profile-book" style="background: #FF4F1A; color: #121212; padding: 18px 28px; font-weight: 400; font-size: 18px; text-decoration: none; font-family: 'Alfa Slab One', serif;">GET A QUOTE →</a>
+<a href="tel:7072990167" style="font-weight: 400; font-size: 22px; text-decoration: none; font-family: 'Alfa Slab One', serif;">(707) 299-0167</a>
 </div>
 </div>
 </div>
@@ -541,11 +566,11 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 </div>
 <div class="blk" data-key="james" data-name="James" data-drag>
 <section id="profile-crew" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 28px;">
-<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; text-transform: uppercase; letter-spacing: -1px;">James Walker</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 40px; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">James Walker</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: center;">
-<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #DEDED8; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #5E5E5A;">James at FOH</div><b style="font-weight: 700; font-size: 19px;">James Walker</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">LEAD ENGINEER · OWNER</span></div>
+<div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px;"><div data-picture-slot style="width: 100%; aspect-ratio: 4 / 5; background: #DEDED8; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #5E5E5A;">James at FOH</div><b style="font-weight: 700; font-size: 19px;">James Walker</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">LEAD ENGINEER · OWNER</span></div>
 <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px;">
-<p style="margin: 0; font-weight: 500; font-size: 30px; line-height: 1.25; letter-spacing: -.5px;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
+<p style="margin: 0; font-weight: 400; font-size: 30px; line-height: 1.25; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">James has been mixing live sound for forty years. He designs every system and mixes front of house himself.</p>
 <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3E3E3A;">He answers the phone himself. For bigger shows he hires monitor engineers and stagehands.</p>
 </div>
 </div>
@@ -554,28 +579,28 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <div class="blk" data-key="artists" data-name="Credits" data-drag>
 <section id="profile-credits" style="background: #121212; color: #F4F4F1; padding: 88px 32px;">
 <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px;">
-<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline;"><h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; text-transform: uppercase; letter-spacing: -1px;">Credits</h2><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #A3A39C;">ARTISTS JAMES HAS MIXED</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; align-items: baseline;"><h2 style="margin: 0; font-weight: 400; font-size: 40px; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Credits</h2><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #A3A39C; font-weight: 600;">ARTISTS JAMES HAS MIXED</span></div>
 <div style="display: flex; flex-direction: column;">
-<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">01</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Jefferson Starship</span></div>
-<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">02</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Robin Trower</span></div>
-<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">03</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">The Monkees</span></div>
-<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36; border-bottom: 1px solid #3A3A36;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #FF4F1A; width: 32px;">04</span><span style="font-weight: 700; font-stretch: 125%; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -1px; line-height: 1;">Filter</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: Bitter, serif; font-size: 13px; color: #FF4F1A; width: 32px; font-weight: 600;">01</span><span style="font-weight: 400; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Jefferson Starship</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: Bitter, serif; font-size: 13px; color: #FF4F1A; width: 32px; font-weight: 600;">02</span><span style="font-weight: 400; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Robin Trower</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36;"><span style="font-family: Bitter, serif; font-size: 13px; color: #FF4F1A; width: 32px; font-weight: 600;">03</span><span style="font-weight: 400; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">The Monkees</span></div>
+<div style="display: flex; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid #3A3A36; border-bottom: 1px solid #3A3A36;"><span style="font-family: Bitter, serif; font-size: 13px; color: #FF4F1A; width: 32px; font-weight: 600;">04</span><span style="font-weight: 400; font-size: clamp(30px, 4.6vw, 64px); text-transform: uppercase; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">Filter</span></div>
 </div>
-<p style="margin: 0; font-weight: 400; font-stretch: 100%; font-size: 20px; line-height: 1.6; color: #C9C9C2;">Pablo Cruise · Geoff Tate · Richie Ramone · Alien Ant Farm · The Ataris · Vixen · Canaan Smith · Tyler Rich · Jeremy McComb · Cory Asbury</p>
+<p style="margin: 0; font-weight: 400; font-size: 20px; line-height: 1.6; color: #C9C9C2;">Pablo Cruise · Geoff Tate · Richie Ramone · Alien Ant Farm · The Ataris · Vixen · Canaan Smith · Tyler Rich · Jeremy McComb · Cory Asbury</p>
 </div>
 </section>
 </div>
 <div class="blk" data-key="rig" data-name="Rig and certifications" data-drag>
 <section id="profile-rig" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-wrap: wrap; gap: 48px;">
 <div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 18px;">
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;">CERTIFICATIONS AND RIG</p>
-<p style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 40px; line-height: 1.05; text-transform: uppercase; letter-spacing: -1px;">L-Acoustics<br>Meyer Sound<br>EAW</p>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">CERTIFICATIONS AND RIG</p>
+<p style="margin: 0; font-weight: 400; font-size: 40px; line-height: 1.05; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">L-Acoustics<br>Meyer Sound<br>EAW</p>
 <p style="margin: 0; font-size: 15px; line-height: 1.65; color: #5E5E5A;">Also on the truck: AKG, Audix, Mojave, RF Venue, Whirlwind, K&amp;M, Triad-Orbit, Indu Electric Power.</p>
 </div>
 <div style="flex: 2 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px;">
-<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">RATIONAL ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
-<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">HELA</span><b style="font-weight: 700; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
-<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">L-ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">[Which modules]</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">RATIONAL ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">Smaart Operator, Level 1</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is a certified operator of Smaart, the measurement software he uses to tune each system.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">HELA</span><b style="font-weight: 700; font-size: 19px;">Safe listening consulting</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">James is trained to set and monitor levels that protect your audience’s hearing.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">L-ACOUSTICS</span><b style="font-weight: 700; font-size: 19px;">System engineer certified</b><span style="font-size: 15px; line-height: 1.5; color: #5E5E5A;">[Which modules]</span></div>
 </div>
 </section>
 </div>
@@ -583,21 +608,21 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section id="profile-book" style="background: #FF4F1A; color: #121212; padding: 88px 32px;">
 <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 56px;">
 <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px;">
-<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(48px, 6.4vw, 88px); line-height: .92; text-transform: uppercase; letter-spacing: -2px;">Contact James</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: clamp(48px, 6.4vw, 88px); line-height: 1; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Contact James</h2>
 <p style="margin: 0; font-size: 19px; line-height: 1.55;">Send the date, the venue and roughly how many people you expect. James will reply with a rig and a price. Stage Pro works across southern Oregon and along I-5. You can also call him.</p>
-<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: 32px; text-decoration: none;">(707) 299-0167</a>
+<a href="tel:7072990167" style="font-weight: 400; font-size: 32px; text-decoration: none; font-family: 'Alfa Slab One', serif;">(707) 299-0167</a>
 </div>
 <form style="flex: 1 1 480px; background: #F4F4F1; padding: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">NAME<input type="text" name="name"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EMAIL<input type="email" name="email"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">PHONE<input type="tel" name="phone"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">ORGANIZATION<input type="text" name="org"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">VENUE AND CITY<input type="text" name="venue"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EVENT DATE<input type="date" name="date"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
-<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
-<button type="button" style="grid-column: 1 / -1; background: #121212; color: #F4F4F1; border: none; padding: 18px; font: 700 17px Archivo, sans-serif; font-stretch: 125%; cursor: pointer;">REQUEST A QUOTE →</button>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">NAME<input type="text" name="name"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">EMAIL<input type="email" name="email"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">PHONE<input type="tel" name="phone"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">ORGANIZATION<input type="text" name="org"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">VENUE AND CITY<input type="text" name="venue"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">WHAT YOU NEED<select name="need"><option>Full production</option><option>Engineer only</option><option>Rig rental</option><option>Recording</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">EVENT DATE<input type="date" name="date"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">EXPECTED CROWD<select name="crowd"><option>Under 500</option><option>500 – 2,500</option><option>2,500 – 5,000</option><option>5,000 – 10,000</option></select></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">RIDER OR NOTES<textarea name="notes" rows="3"></textarea></label>
+<button type="button" style="grid-column: 1 / -1; background: #121212; color: #F4F4F1; border: none; padding: 18px; font: 700 17px Bitter, serif; cursor: pointer; font-family: 'Alfa Slab One', serif; font-weight: 400;">REQUEST A QUOTE →</button>
 </form>
 </div>
 </section>
@@ -605,38 +630,38 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <div class="blk" data-key="services" data-name="Services" data-drag>
 <section id="profile-services" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-wrap: wrap; gap: 48px;">
 <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px;">
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: #5E5E5A;">SERVICES</p>
-<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(28px, 3.4vw, 44px); line-height: 1; text-transform: uppercase; letter-spacing: -1px;">Services</h2>
+<p style="margin: 0; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">SERVICES</p>
+<h2 style="margin: 0; font-weight: 400; font-size: clamp(28px, 3.4vw, 44px); line-height: 1; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Services</h2>
 </div>
 <ol style="flex: 2 1 560px; margin: 0; padding: 0; list-style: none; border-top: 2px solid #121212;">
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">01</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Turnkey audio packages</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, monitors, consoles, wireless</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">02</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">FOH and monitor engineering</b><span style="font-size: 15px; color: #5E5E5A;">James at FOH, monitors as needed</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">03</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">System design and tuning</b><span style="font-size: 15px; color: #5E5E5A;">Coverage and delay zones, measured</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">04</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Rental and logistics</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, amps, processors, transport</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">05</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Concert and event recording</b><span style="font-size: 15px; color: #5E5E5A;">Up to 64 tracks for mixdown</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">06</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Mobile studio</b><span style="font-size: 15px; color: #5E5E5A;">Studio-grade gear in your room</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">07</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Production and stage management</b><span style="font-size: 15px; color: #5E5E5A;">Advance and show-day support</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">08</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Backline</b><span style="font-size: 15px; color: #5E5E5A;">Amplifiers to drum sets</span></span></li>
-<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px;">09</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Add-ons</b><span style="font-size: 15px; color: #5E5E5A;">Broadcast mix, in-ears, safe listening</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">01</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Turnkey audio packages</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, monitors, consoles, wireless</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">02</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">FOH and monitor engineering</b><span style="font-size: 15px; color: #5E5E5A;">James at FOH, monitors as needed</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">03</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">System design and tuning</b><span style="font-size: 15px; color: #5E5E5A;">Coverage and delay zones, measured</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">04</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Rental and logistics</b><span style="font-size: 15px; color: #5E5E5A;">Arrays, amps, processors, transport</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">05</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Concert and event recording</b><span style="font-size: 15px; color: #5E5E5A;">Up to 64 tracks for mixdown</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">06</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Mobile studio</b><span style="font-size: 15px; color: #5E5E5A;">Studio-grade gear in your room</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">07</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Production and stage management</b><span style="font-size: 15px; color: #5E5E5A;">Advance and show-day support</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">08</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Backline</b><span style="font-size: 15px; color: #5E5E5A;">Amplifiers to drum sets</span></span></li>
+<li style="display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid #C9C7C2;"><span style="font-family: Bitter, serif; font-size: 13px; color: #C23A0E; width: 28px; padding-top: 4px; font-weight: 600;">09</span><span style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between;"><b style="font-weight: 700; font-size: 19px;">Add-ons</b><span style="font-size: 15px; color: #5E5E5A;">Broadcast mix, in-ears, safe listening</span></span></li>
 </ol>
 </section>
 </div>
 <div class="blk" data-key="crowd" data-name="Crowd sizes" data-drag>
 <section aria-label="Crowd sizes" style="border-top: 2px solid #121212; border-bottom: 2px solid #121212;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
-<div style="padding: 40px 24px 40px 0; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">500</span><span style="font-size: 15px; color: #5E5E5A;">Midsize venues, corporate events</span></div>
-<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">2,500</span><span style="font-size: 15px; color: #5E5E5A;">Touring artists, county fairs</span></div>
-<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1;">5,000</span><span style="font-size: 15px; color: #5E5E5A;">Festival stages, promoters</span></div>
-<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 64px; letter-spacing: -2px; line-height: 1; color: #C23A0E;">10,000</span><span style="font-size: 15px; color: #5E5E5A;">Headline nights</span></div>
+<div style="padding: 40px 24px 40px 0; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 64px; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">500</span><span style="font-size: 15px; color: #5E5E5A;">Midsize venues, corporate events</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 64px; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">2,500</span><span style="font-size: 15px; color: #5E5E5A;">Touring artists, county fairs</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 64px; letter-spacing: -.5px; line-height: 1; font-family: 'Alfa Slab One', serif;">5,000</span><span style="font-size: 15px; color: #5E5E5A;">Festival stages, promoters</span></div>
+<div style="padding: 40px 24px; border-left: 1px solid #C9C7C2; display: flex; flex-direction: column; gap: 6px;"><span style="font-weight: 400; font-size: 64px; letter-spacing: -.5px; line-height: 1; color: #C23A0E; font-family: 'Alfa Slab One', serif;">10,000</span><span style="font-size: 15px; color: #5E5E5A;">Headline nights</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="buyers" data-name="Who hires Stage Pro" data-drag>
 <section aria-label="Clients" style="max-width: 1280px; margin: 0 auto; padding: 96px 32px 96px; display: flex; flex-direction: column; gap: 32px;">
-<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: 44px; line-height: 1; text-transform: uppercase; letter-spacing: -1px;">Clients</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: 44px; line-height: 1; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">Clients</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px;">
 <div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Fairs and civic events</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">James sends an insurance certificate, a W-9 and references with every quote. He holds a safe-listening certification from HELA.</span></div>
-<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">James works every date of a season himself. He is based in Grants Pass.</span></div>
+<div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Casinos, venues and concert series</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">James works every date of a season himself.</span></div>
 <div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Touring acts and agents</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">For a date in southern Oregon, send James the rider and he’ll tell you what Stage Pro can cover.</span></div>
 <div style="border-top: 2px solid #121212; padding-top: 16px; display: flex; flex-direction: column; gap: 8px;"><b style="font-weight: 700; font-size: 19px;">Production houses</b><span style="font-size: 15px; line-height: 1.55; color: #5E5E5A;">Stage Pro takes sub work in southern Oregon and can supply the rig, the crew or both. Call James.</span></div>
 </div>
@@ -646,42 +671,155 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
 <section aria-label="Paperwork" style="background: #121212; color: #F4F4F1;">
 <div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-wrap: wrap; gap: 40px 56px;">
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px;">
-<h2 style="margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(28px, 3.2vw, 40px); line-height: 1; text-transform: uppercase; letter-spacing: -1px;">For your vendor file</h2>
+<h2 style="margin: 0; font-weight: 400; font-size: clamp(28px, 3.2vw, 40px); line-height: 1; text-transform: uppercase; letter-spacing: -.5px; font-family: 'Alfa Slab One', serif;">For your vendor file</h2>
 <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C9C2;">James sends these with every quote.</p>
 <p style="margin: 0; font-size: 17px; line-height: 1.6;">[REFERENCE QUOTE FROM A FAIR MANAGER OR VENUE · NAME, TITLE]</p>
 </div>
 <ul style="flex: 2 1 480px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 40px;">
-<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Certificate of insurance</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
-<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">W-9 and references</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
-<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Rig list</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[PDF: MODELS AND QUANTITIES]</span></li>
-<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Stage plot and power spec</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #A3A39C;">[PDF]</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Certificate of insurance</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #A3A39C; font-weight: 600;">[CARRIER AND LIMITS], NAMING YOUR VENUE</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">W-9 and references</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #A3A39C; font-weight: 600;">[2–3 FAIR OR VENUE REFERENCES]</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Rig list</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #A3A39C; font-weight: 600;">[PDF: MODELS AND QUANTITIES]</span></li>
+<li style="border-top: 2px solid #FF4F1A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;"><b style="font-weight: 700; font-size: 18px;">Stage plot and power spec</b><span style="font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #A3A39C; font-weight: 600;">[PDF]</span></li>
 </ul>
-</div>
-</section>
-</div>
-<div class="blk" data-key="process" data-name="Plan, Ready, Go" data-drag>
-<section aria-label="How a show runs" style="background: #E9E9E4; padding: 88px 32px;">
-<div style="max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px;">
-<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px;">Plan</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">Before load-in, James sends everyone the same plan with the stage plot, input list and power drops on it.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px;">Ready</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">The PA is flown or ground-stacked depending on your site, and James tunes it before soundcheck.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px;"><span style="font-weight: 800; font-stretch: 125%; font-size: 48px; text-transform: uppercase; letter-spacing: -1px; color: #C23A0E;">Go</span><span style="font-size: 17px; line-height: 1.6; color: #3E3E3A;">If you want the show recorded to multitrack, ask ahead.</span></div>
 </div>
 </section>
 </div>
 <div class="blk" data-key="call" data-name="Phone band" data-drag>
 <section aria-label="Call" style="max-width: 1280px; margin: 0 auto; padding: 88px 32px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; justify-content: space-between; border-bottom: 2px solid #121212;">
-<a href="tel:7072990167" style="font-weight: 800; font-stretch: 125%; font-size: clamp(36px, 6vw, 80px); letter-spacing: -2px; line-height: 1; text-decoration: none;">(707) 299-0167</a>
-<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 16px 26px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 2px; text-decoration: none;">GET A QUOTE</a>
+<a href="tel:7072990167" style="font-weight: 400; font-size: clamp(36px, 6vw, 80px); letter-spacing: -.5px; line-height: 1; text-decoration: none; font-family: 'Alfa Slab One', serif;">(707) 299-0167</a>
+<a href="#profile-book" style="background: #121212; color: #F4F4F1; padding: 16px 26px; font-family: Bitter, serif; font-size: 13px; letter-spacing: .07em; text-decoration: none; font-weight: 600;">GET A QUOTE</a>
 </section>
 </div>
 <div class="blk" data-key="footer" data-name="Footer">
-<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #5E5E5A;">
-<span>© 2026 STAGE PRODUCTION PRO</span><span>GRANTS PASS, OREGON · [STREET ADDRESS] · [EMAIL]</span>
+<footer style="max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-family: Bitter, serif; font-size: 12px; letter-spacing: .07em; color: #5E5E5A; font-weight: 600;">
+<span>© 2026 STAGE PRODUCTION PRO</span><span>[STREET ADDRESS] · [EMAIL]</span>
 </footer>
 </div>
 </div>
 </main>
 <script>window.STAGEPRO_SAVE_URL="https://formspree.io/f/xeaebrzk";</script>
+<script>
+(function () {
+  'use strict';
+  var ACC = { coverage: '#1F4FFF', throw: '#C9A15A', profile: '#FF4F1A' };
+  var scrubs = [], roots = [], queued = false, io = null;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function all(s, r) { return Array.prototype.slice.call(r.querySelectorAll(s)); }
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function skip(e) { return !!e.closest('svg,.tab,.pin,.note-card,header,footer,[data-mo-skip]'); }
+
+  function observer() {
+    if (io) return io;
+    io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var e = en.target; io.unobserve(e);
+        e.classList.add('in');
+        all('.m-up', e).forEach(function (n) { n.classList.add('in'); });
+      });
+    }, { rootMargin: '0px 0px -9% 0px', threshold: 0 });
+    return io;
+  }
+  function tick() {
+    queued = false;
+    var vh = window.innerHeight;
+    roots.forEach(function (r) {
+      if (r.el.hidden) return;
+      var b = r.el.getBoundingClientRect(), max = Math.max(1, b.height - vh);
+      r.bar.style.setProperty('--pp', clamp(-b.top / max).toFixed(4));
+      if (r.hero) r.hero.style.setProperty('--hy', Math.min(60, Math.max(0, -b.top * .12)).toFixed(1));
+    });
+    scrubs.forEach(function (s) {
+      if (!s.el.offsetParent) return;
+      var b = s.el.getBoundingClientRect();
+      if (b.bottom < -200 || b.top > vh + 200) return;
+      s.fn(clamp((vh - b.top) / (vh * .62 + b.height * .5)));
+    });
+  }
+  function onScroll() { if (!queued) { queued = true; requestAnimationFrame(tick); } }
+
+  function init(root, key) {
+    if (reduce || root.dataset.mo) return;
+    root.dataset.mo = '1';
+    root.classList.add('mo', 'mo-' + key);
+    root.style.setProperty('--mo-acc', ACC[key] || '#888');
+    var bar = document.createElement('div'); bar.className = 'mo-bar'; bar.appendChild(document.createElement('i'));
+    root.insertBefore(bar, root.firstChild);
+    var h1 = root.querySelector('h1'); if (h1) h1.classList.add('s-hero-wrap');
+    roots.push({ el: root, bar: bar, hero: null });
+
+    // signature pieces, tagged first so the generic pass leaves them alone
+    if (key === 'coverage') {
+      var cs = root.querySelector('section[aria-label="Crowd sizes"]');
+      if (cs) {
+        var fill = cs.querySelector('div[style*="linear-gradient(90deg"]'), grid = fill && fill.nextElementSibling;
+        if (fill && grid) {
+          fill.classList.add('s-bar'); grid.setAttribute('data-mo-skip', '');
+          var steps = Array.prototype.slice.call(grid.children); steps.forEach(function (x) { x.classList.add('s-step'); });
+          scrubs.push({ el: cs, fn: function (p) {
+            fill.style.setProperty('--p', clamp((p - .15) / .7).toFixed(3));
+            steps.forEach(function (x, i) { x.style.setProperty('--on', p > .22 + i * .19 ? 1 : 0); });
+          } });
+        }
+      }
+    }
+    if (key === 'throw') {
+      all('[id$="shows"] div[style*="border-top: 1px solid #2C3036"]', root).forEach(function (row) {
+        row.classList.add('s-rule'); row.setAttribute('data-mo-skip', '');
+        scrubs.push({ el: row, fn: function (p) { row.style.setProperty('--p', clamp(p * 1.35).toFixed(3)); } });
+      });
+    }
+    if (false) { // Profile credits use the same reveal as the rest of the page
+      all('[id$="credits"] div[style*="border-top: 1px solid #3A3A36"]', root).forEach(function (row, i) {
+        var name = row.lastElementChild; if (!name) return;
+        row.setAttribute('data-mo-skip', ''); row.style.overflow = 'hidden';
+        name.classList.add('s-drift'); name.style.setProperty('--dir', i % 2 ? -1 : 1);
+        scrubs.push({ el: row, fn: function (p) { name.style.setProperty('--p', p.toFixed(3)); } });
+      });
+    }
+
+    var obs = observer();
+    // diagrams: lines draw, audience dots come up
+    all('section svg', root).forEach(function (svg) {
+      if (svg.closest('.tab')) return;
+      all('path.throw,path.throw2,path.w1,path.w2,path.w3,path.w4', svg).forEach(function (p, i) { p.setAttribute('pathLength', '1'); p.classList.add('dr'); p.style.setProperty('--i', i); });
+      all('circle[r="3"]', svg).forEach(function (c, i) { c.classList.add('dt'); c.style.setProperty('--i', i); });
+      obs.observe(svg);
+    });
+    all('section', root).forEach(function (sec) {
+      if (sec.closest('.tab')) return;
+      all('h1,h2', sec).forEach(function (h) { if (!skip(h)) { h.classList.add('m-mask'); obs.observe(h); } });
+      all('[data-picture-slot]', sec).forEach(function (s) { if (!skip(s)) { s.classList.add('m-clip'); obs.observe(s); } });
+      all('*', sec).forEach(function (box) {
+        if (skip(box) || box.closest('.m,.m-mask,.m-clip')) return;
+        var kids = Array.prototype.slice.call(box.children);
+        if (kids.length < 3) return;
+        var tag = kids[0].tagName;
+        if (!/^(DIV|A|LABEL|LI|ARTICLE)$/.test(tag) || !kids.every(function (k) { return k.tagName === tag; })) return;
+        if (kids.some(function (k) { return k.querySelector('.m,.m-mask,.m-clip,[data-mo-skip]') || k.hasAttribute('data-mo-skip'); })) return;
+        kids.forEach(function (k, i) { k.classList.add('m'); k.style.setProperty('--i', Math.min(i, 8)); obs.observe(k); });
+      });
+      all('p,figure,figcaption,form', sec).forEach(function (e) {
+        if (skip(e) || e.closest('.m,.m-mask,.m-clip') || e.querySelector('.m,.m-mask,.m-clip')) return;
+        e.classList.add('m'); obs.observe(e);
+      });
+      // large standalone numbers rise out of a mask
+      all('span,div,p', sec).forEach(function (e) {
+        if (e.closest("svg,.tab") || e.children.length) return;
+        if (!/^\d{1,3}(,\d{3})*$/.test(e.textContent.trim())) return;
+        if (parseFloat(getComputedStyle(e).fontSize) < 28) return;
+        if (e.closest('.m-mask')) return;
+        e.classList.add('m-up'); if (!e.closest('.m,.m-clip')) obs.observe(e);
+      });
+    });
+    onScroll();
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  window.StageMotion = { init: init, refresh: onScroll };
+})();
+
+</script>
 <script>
 (function () {
   'use strict';
@@ -1080,7 +1218,8 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
     active = d;
     DESIGNS.forEach(function (D) { root(D.k).hidden = D.k !== d; });
     $$('#tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.d === d)); });
-    try { localStorage.setItem(LS + '-tab', d); } catch (e) {} window.scrollTo(0, 0);
+    try { localStorage.setItem(LS + '-tab', d); } catch (e) {}
+    if (window.StageMotion) { window.StageMotion.init(root(d), d); window.StageMotion.refresh(); } window.scrollTo(0, 0);
   }
 
   /* ---------- boot ---------- */
@@ -1144,7 +1283,7 @@ body.mode-comment .blk>:first-child,body.mode-comment .blk>:first-child a,body.m
     if (window.ResizeObserver) new ResizeObserver(measure).observe(tb); else window.addEventListener('resize', measure);
 
     var tab = null; try { tab = localStorage.getItem(LS + '-tab'); } catch (e) {}
-    setMode('edit');
+    setMode(window.STAGEPRO_DEFAULT_MODE || 'edit');
     setDesign(DESIGNS.some(function (D) { return D.k === tab; }) ? tab : 'coverage');
     if (state.updatedAt) setStatus('Loaded edits saved at ' + clock(state.updatedAt), '');
 
