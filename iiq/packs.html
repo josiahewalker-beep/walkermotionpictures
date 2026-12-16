@@ -769,6 +769,38 @@ h2.hmain{max-width:none;font-size:clamp(36px,5.6vw,78px);line-height:1.02}
 @media (prefers-reduced-motion:reduce){.gtm{transition:none}}
 body{font-optical-sizing:auto}
 .mrow .name{font-family:var(--sans);font-weight:600;letter-spacing:-.01em;font-size:18px}
+.mrow{flex-wrap:wrap}
+.mrow .more{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:0;border:0;background:none;font:600 13px var(--sans);color:#2F55D4;cursor:pointer}
+.mrow .more svg{width:11px;height:11px;transition:transform .25s}
+.mrow.open .more svg{transform:rotate(180deg)}
+.mrow .more:hover{text-decoration:underline;text-underline-offset:3px}
+.mrow .detail{flex:0 0 100%;display:block;columns:2;column-gap:32px;margin-top:12px;padding:16px 6px 0 40px;border-top:1px solid var(--line)}
+.mrow .dg{break-inside:avoid;margin-bottom:16px}
+.mrow .detail[hidden]{display:none}
+.mrow .dg .st{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#14234B}
+.mrow .dg .st b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#14234B;color:#fff;font:600 10.5px var(--sans);letter-spacing:0}
+.mrow .dg ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mrow .dg li{position:relative;padding-left:14px;font-size:13.5px;line-height:1.4;color:#2B2660}
+.mrow .dg.plus{grid-column:1/-1;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.mrow .dg.plus .st b{background:#2F55D4;font-size:13px}
+.mrow .dg.plus ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 32px}
+@media (max-width:700px){.mrow .dg.plus ul{grid-template-columns:1fr}}
+.mrow .dg .nt{margin:7px 0 0;padding-left:14px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.mrow .dg li::before{content:"";position:absolute;left:1px;top:.58em;width:5px;height:5px;border-radius:50%;background:#2F55D4}
+@media (max-width:700px){.mrow .detail{columns:1;padding-left:6px}}
+@media (orientation:landscape) and (max-height:520px){.mrow .more,.mrow .detail{display:none!important}}
+.hero .ordont{margin:-16px auto 0;max-width:34ch;font-size:16px;line-height:1.5;text-align:center;color:rgba(255,255,255,.82)}.hero .ordont.m{display:none}@media (max-width:820px){.hero .art .ordont{display:none}.hero .ordont.m{display:block;margin:-16px 0 0;text-align:left}}#packs .pk-foot{margin:8px 0 0;max-width:62ch;font-size:17px;line-height:1.5;color:var(--muted)}/* light packs (Josiah 12-15) */
+.lightpacks{color:var(--brown)}
+.lightpacks .pack .pct{color:var(--brown)}.lightpacks .pack:nth-child(n+2) .pct{color:var(--violet)}
+.lightpacks .pack .tier s,.lightpacks .pack .eg,.lightpacks .legend{color:var(--muted)}
+.lightpacks .pack .save{color:var(--violet)}
+.lightpacks .legend i{border-color:rgba(21,15,81,.2)}
+#packs .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26ch);column-gap:48px;align-items:end}#packs .head>*:not(h2):not(.h2sub){grid-column:1/-1}
+#packs .h2sub{font-family:var(--serif);font-weight:400;font-size:clamp(19px,1.8vw,24px);line-height:1.3;text-wrap:pretty;color:var(--muted);padding-bottom:6px}
+@media (max-width:760px){#packs .head{grid-template-columns:1fr;row-gap:14px}}
+.lightpacks .stage svg [stroke="#FFFFFF"]{stroke:#14234B;stroke-opacity:.5}
+#packs>.in-w{padding-block:clamp(56px,8vh,96px);gap:clamp(20px,3vw,32px)}
+#packs .pack .stage{max-width:230px}
 /* inside the /iiqproposal Packs tab: that page has the top bar; headings set like it */
 .top{display:none!important}
 h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
@@ -837,10 +869,10 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
 <main>
 
 <!-- 09 packs -->
-<section class="band dark" data-label="Packs" id="packs">
+<section class="band sand lightpacks" data-label="Packs" id="packs">
   <div class="in-w">
     <div class="head">
-      <h2 class="split" data-r-split>The bigger the pack, the more you save.</h2>
+      <h2 class="split" data-r-split>The bigger the pack, the more you save.</h2><p class="h2sub">Packs only consist of pre‑determined videos with existing selects. This is not a credits pack model.</p>
       <div class="legend" data-r="up" style="--d:300ms" id="legend"><span style="color:var(--soft)">Each small cube is one video:</span></div>
     </div>
     <div class="packs" data-on="packs" data-r="fade">
@@ -848,6 +880,7 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
       <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Medium pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Medium pack · $25,500 <s>$30,000</s></p><p class="save">$4,500 saved</p><p class="eg">e.g. 16 stories, 4 mashups, 1 sizzle, 6 clips</p></div>
       <div class="pack"><div class="stage"><svg viewBox="0 0 380 392" aria-label="Large pack cube" role="img"></svg></div><p class="pct"><span data-pct>0</span>% off</p><p class="tier">Large pack · $40,000 <s>$50,000</s></p><p class="save">$10,000 saved</p><p class="eg">e.g. 20 stories, 6 mashups, 1 sizzle, 2 event videos, 18 clips</p></div>
     </div>
+    <p class="pk-foot">Whether ordering in volume is helpful or not is up to you. Regardless, the fixed-price model functions on a per-project basis, with the highest level of visibility and oversight.</p>
   </div>
 </section>
 
@@ -888,10 +921,10 @@ h2,.split{font-weight:600!important;letter-spacing:-.02em!important}
     <div class="terms" data-r="up">
       <p class="label">How packs work</p>
       <ol>
-        <li style="--i:0"><span><b>Choose your pack.</b> You have 3 months to use a Small pack, 4 for a Medium and 6 for a Large, counted from your first brief or shoot. Your discount applies to every video, starting with the first, and you can swap video types along the way.</span></li>
-        <li style="--i:1"><span><b>Billed in batched deliverables.</b> No deposit. Calls and planning for the videos are included.</span></li>
+        <li style="--i:0"><span><b>Order your videos together.</b> List the videos you want in one order. If the order comes to $15,000 or more, every video in it gets the discount.</span></li>
+        <li style="--i:1"><span><b>Billed as videos are delivered.</b> No deposit. Calls and planning for the videos are included.</span></li>
         
-        <li style="--i:3"><span><b>Change course anytime.</b> Stop with two weeks’ notice. Your rate settles at the tier you reached on the final invoice, and you’ll never pay more than à la carte for anything you received.</span></li>
+        <li style="--i:3"><span><b>Change course anytime.</b> Stop with two weeks’ notice. You pay only for the videos you received, and never more than their à la carte price.</span></li>
         <li style="--i:4"><span><b>Custom when you need it.</b> If a brief asks for more than a menu line includes, like extra animation or a longer cut, I’ll quote the difference before any work starts.</span></li>
       </ol>
     </div>
@@ -943,8 +976,8 @@ const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
 
 /* ---------- pack data (same menu and tiers as the cart) ---------- */
 const ITEMS = [
-  { id: 'story', name: 'Customer/\u200BEmployee story', desc: 'Up to 3 minutes, one customer or employee. Includes intro/outro, lower thirds and callout animations.', price: 1100, color: '#FFC233', short: 'Story' },
-  { id: 'mashup', name: 'Mashup', desc: 'Up to 3 minutes, many customers. Includes intro/outro, lower thirds and callout animations.', price: 2200, color: '#F0A04B', short: 'Mashup' },
+  { id: 'story', name: 'Customer/\u200BEmployee story', desc: 'Up to 3 minutes, one customer or employee. Includes your existing intro/outro, lower thirds and callout animations.', price: 1100, color: '#FFC233', short: 'Story' },
+  { id: 'mashup', name: 'Mashup', desc: 'Up to 3 minutes, many customers. Includes your existing intro/outro, lower thirds and callout animations.', price: 2200, color: '#F0A04B', short: 'Mashup' },
   { id: 'sizzle', name: 'Sizzle', desc: 'A one-minute mashup: many voices cut fast to music.', price: 1500, color: '#FFFFFF', short: 'Sizzle' },
   { id: 'clip', name: 'Social clip', desc: 'Up to 60 seconds, cut from a finished story, session or mashup. Keeps its lower third and callouts.', price: 350, color: '#2F55D4', short: 'Clip' },
   { id: 'recap', name: 'Event video', desc: 'Up to 3 minutes, to promote an upcoming event or recap one: interview clips, event or licensed stock footage and animated titles, cut to music.', price: 3500, color: '#E58FA6', short: 'Event' },
@@ -956,6 +989,7 @@ const ITEMS = [
   { id: 'gfx', name: 'Animation package', desc: 'Includes intro/outro, lower thirds, callout and quote animations. Three phases: creative sync, design auditions, final review. Built once per campaign.', price: 3000, color: '#C8F169', short: 'Animation' },
   { id: 'web', name: 'Webpage motion loop', desc: 'Up to 8 seconds', price: 650, color: '#5EC4B6', short: 'Web' }
 ];
+const DETAIL = {"story": [["Prep", ["Footage and audio from every camera ingested, synced and organized", "Full transcript", "Summary of what was said, with the strongest angles for the video"]], ["Story map", ["Story map built from the transcript and auditioned for your team", "On-screen copy and callouts marked on the lines they support", "Your team approves it or proposes their own before editing starts"]], ["Edit", ["Story cut from the approved map across the camera angles", "Filler words, false starts and long pauses removed", "Pacing tightened line by line"]], ["Graphics applied", ["Your existing intro and outro added", "Lower thirds filled in with name and title", "Callouts and quotes set in your existing animation templates"], "These come from a new Animation package, built once, or a pre-existing animation package."], ["Finish", ["Color corrected and matched between cameras", "Audio cleaned and leveled", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "mashup": [["Prep", ["Footage and audio from every camera ingested, synced and organized", "Footage from earlier shoots can be included", "Full transcript", "Interviews compared for shared themes", "Summary of what was said, with the strongest angles for the video"]], ["Story map", ["Story map built from the transcript and auditioned for your team", "One storyline assembled from several speakers’ answers", "On-screen copy and callouts marked on the lines they support", "Your team approves it or proposes their own before editing starts"]], ["Edit", ["Selects pulled from each interview and placed by hand", "Story cut from the approved map across the camera angles", "Cuts between speakers shaped so the story reads as one", "Filler words, false starts and long pauses removed", "Pacing tightened line by line"]], ["Graphics applied", ["Your existing intro and outro added", "Lower thirds filled in with name and title", "Callouts and quotes set in your existing animation templates"], "These come from a new Animation package, built once, or a pre-existing animation package."], ["Finish", ["Color corrected and matched between cameras", "Color and audio matched across rooms and shoot days", "Audio cleaned and leveled", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "clip": [["Select", ["The strongest moment picked from an approved video"]], ["Edit", ["Cut to stand on its own, with a clean start and finish", "Filler words and pauses removed"]], ["Graphics applied", ["Lower third or on-screen text from your existing templates", "Captions"]], ["Finish and review", ["Color and audio carried over from the source video", "Delivered through Frame.io, with revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "gfx": [["Creative sync", ["Call with your marketing and design team on the look of the campaign", "Your brand guidelines and design files reviewed"]], ["Design auditions", ["Each element built from your design files and animated", "Animation options shown for each element", "Feedback from your design team worked in"]], ["Final review", ["Every element approved by your design team", "Built as templates, so every video in the campaign uses the same set"]], ["What’s built", ["Intro and outro", "Lower thirds", "Callout animations", "Quote animations"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "launch": [["Brief", ["Kickoff call on the release, the audience and the one thing the video has to say", "Your product notes, screens and brand files gathered"]], ["Script", ["Script drafted for your approval", "On-screen copy written line by line"]], ["Storyboard", ["Every shot laid out against the script", "Built from your design files, in your brand", "Approved by your team before animation starts"]], ["Animation", ["Product screens rebuilt as clean, animated UI", "Each shot animated by hand and timed to the script", "Type, callouts and transitions designed as one piece"]], ["Sound and finish", ["Music selected and cut to picture", "Sound mixed", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "cutdown": [["Recut", ["Script trimmed to the new length for your approval", "Shots chosen and re-timed so the short version stands on its own"]], ["Animation", ["Transitions and on-screen copy rebuilt for the new timing"]], ["Sound and finish", ["Music re-edited to land on the new ending", "Mix adjusted", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "demo": [["Brief", ["Call on the workflow to show and who it is for", "Your screen recordings and product notes gathered"]], ["Script", ["Walkthrough scripted step by step for your approval", "On-screen copy and callouts written"]], ["Rebuild", ["Product screens rebuilt as clean UI in your brand", "Cursor moves, clicks and typing animated"]], ["Animation", ["Each step animated and timed to the script", "Zooms and callouts on what matters in each screen"]], ["Sound and finish", ["Music selected and cut to picture", "Sound mixed", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "howto": [["Brief", ["The feature and the steps to show agreed with your team", "Your screen recordings gathered"]], ["Script", ["Steps scripted for your approval", "On-screen copy and callouts written"]], ["Edit", ["Recordings trimmed and cleaned so each step is easy to follow", "Zooms and callouts on each click", "Framed in your brand, with your existing intro and outro"]], ["Sound and finish", ["Music and sound mixed", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "recap": [["Prep", ["Event footage, interviews and stage audio ingested, synced and organized", "Interviews and stage audio transcribed", "Licensed stock found where the event footage runs short"]], ["Story map", ["Arc of the video laid out and auditioned for your team", "Script, sound bites and on-screen copy chosen", "Your team approves it or proposes their own before editing starts"]], ["Edit", ["Cut to music", "Sound bites woven through event and stock footage"]], ["Graphics applied", ["Your existing intro and outro added", "Lower thirds filled in with name and title", "Titles animated in your brand"]], ["Finish", ["Color and audio matched across rooms, cameras and sources", "Music and audio mixed", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "session": [["Prep", ["Recording from every camera and the slide deck ingested", "Audio synced and cleaned", "Full transcript"]], ["Edit", ["Tightened to its best moments and exchanges", "Cut across the camera angles", "Each slide placed on screen as the speaker reaches it"]], ["Graphics applied", ["Your branded open and close added", "Lower thirds filled in with name and title"]], ["Finish and review", ["Color matched between cameras", "Audio leveled", "Delivered through Frame.io, with revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "sizzle": [["Prep", ["Footage gathered from your interviews, events and product videos", "Strongest lines and shots pulled"]], ["Story map", ["Lines ordered into a short arc and auditioned for your team", "Music track chosen", "Your team approves it or proposes their own before editing starts"]], ["Edit", ["Cut to the beat, many voices in quick succession", "On-screen copy set on the biggest lines"]], ["Graphics applied", ["Your existing intro and outro added"]], ["Finish", ["Color and audio matched across sources", "Music and audio mixed", "Captions"]], ["Review", ["Cuts delivered through Frame.io for timestamped notes", "Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]], "web": [["Brief", ["Where the loop sits on the page and what it should show", "Your design files and page layout reviewed"]], ["Animation", ["Built from your design files and animated", "Loops with no visible seam"]], ["Delivery", ["Exported for the web at a small file size", "Delivered in the format your web team needs"]], ["Review", ["Revisions until you sign off"]], ["Working Together", ["Calls, planning and day-to-day communication with your team as needed"]]]};
 const BY = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const TIERS = [
   { at: 15000, pct: 10, name: 'Small pack', short: '$15k', months: 3 },
@@ -1346,12 +1380,15 @@ ITEMS.forEach((it, idx) => {
   row.className = 'mrow'; row.id = 'row-' + it.id; row.style.setProperty('--i', idx);
   row.innerHTML =
     '<svg class="sw" viewBox="0 0 174 200" aria-hidden="true">' + face(POLY_TOP, 0, 0, 1, shade(it.color, 0.18)) + face(POLY_L, 0, 0, 1, it.color) + face(POLY_R, 0, 0, 1, shade(it.color, -0.2)) + '</svg>' +
-    '<div class="info"><p class="name">' + it.name + '<span>' + fmt(it.price) + '</span></p><p class="desc">' + it.desc + '</p></div>' +
+    '<div class="info"><p class="name">' + it.name + '<span>' + fmt(it.price) + '</span></p><p class="desc">' + it.desc + '</p>' + (DETAIL[it.id] ? '<button type="button" class="more" aria-expanded="false" aria-controls="det-' + it.id + '">What goes into it<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.2l4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') + '</div>' +
     '<div class="step"><button type="button" aria-label="Remove one ' + it.name + '" data-d="-1">−</button>' +
     '<input id="q-' + it.id + '" type="number" min="0" max="999" inputmode="numeric" value="0" aria-label="' + it.name + ' quantity">' +
     '<button type="button" class="add" aria-label="Add one ' + it.name + '" data-d="1">+</button></div>' +
-    '<p class="line" id="line-' + it.id + '">$0</p>';
-  row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    '<p class="line" id="line-' + it.id + '">$0</p>' +
+    (DETAIL[it.id] ? '<div class="detail" id="det-' + it.id + '" hidden>' + (() => { let num = 0; return DETAIL[it.id].map(g => '<div class="dg' + (g[3] ? ' plus' : '') + '"><p class="st"><b>' + (g[3] ? '+' : ++num) + '</b>' + g[0] + '</p><ul>' + g[1].map(x => '<li>' + x + '</li>').join('') + '</ul>' + (g[2] ? '<p class="nt">' + g[2] + '</p>' : '') + '</div>').join(''); })() + '</div>' : '');
+  const more = row.querySelector('.more');
+  if (more) { const det = row.querySelector('.detail'); const setOpen = o => { det.hidden = !o; more.setAttribute('aria-expanded', String(o)); row.classList.toggle('open', o); }; more.addEventListener('click', () => setOpen(det.hidden)); }  /* Josiah 12-15: every row starts collapsed */
+  row.querySelectorAll('.step button').forEach(b => b.addEventListener('click', () => {
     touched = true;
     qty[it.id] = Math.max(0, Math.min(999, qty[it.id] + Number(b.dataset.d)));
     render();
